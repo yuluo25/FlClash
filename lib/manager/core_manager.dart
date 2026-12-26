@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
+import 'package:fl_clash/database/quality.dart' show QualityEventKind;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
@@ -12,7 +13,13 @@ import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/mitm.dart';
+import 'package:fl_clash/providers/quality.dart';
+import 'package:fl_clash/providers/quality_history.dart';
+import 'package:fl_clash/features/quality/history.dart';
+import 'package:fl_clash/views/quality/page.dart';
+import 'package:fl_clash/ui/ui.dart' show rootNavigatorKey;
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/views/quality/speed/session.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/banner.dart';
@@ -38,10 +45,38 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
   var _shownSince = 0;
   bool _usageOn = false;
   Timer? _usageTimer;
+  int _lastNotice = 0;
 
   static const _usageInterval = Duration(minutes: 1);
 
   static const _pausedAway = ['connections', 'counters', 'dns', 'logs'];
+
+  void _listenToQuality() {
+    ref.listenManual(qualityNoticeProvider, (_, issue) {
+      if (issue == null || issue.at <= _lastNotice) return;
+      final show = issue.at - _lastNotice > 120000;
+      _lastNotice = issue.at;
+      if (!show) return;
+      dialogs.showBanner(
+        currentAppLocalizations.qualityNotice,
+        level: BannerLevel.warning,
+        onTap: () {
+          final context = rootNavigatorKey.currentContext;
+          if (context != null) showQuality(context, window: QualityWindow.hour);
+        },
+      );
+    });
+    ref.listenManual(speedTestRunningProvider, (previous, running) {
+      if (previous == running) return;
+      unawaited(
+        ref
+            .read(qualityMonitorProvider.notifier)
+            .mark(
+              running ? QualityEventKind.testStart : QualityEventKind.testEnd,
+            ),
+      );
+    });
+  }
 
   @override
   void initState() {
@@ -49,6 +84,7 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
     _demand.addListener(_syncConnectionCounters);
     _crashes = _core.crashes.listen(_onCrash);
     ref.read(updatingActionProvider.notifier);
+    _listenToQuality();
     // A rejected profile stays selected on purpose: silently reverting to
     // the previous one hides the error and looks like the switch was lost.
     ref.listenManual(currentProfileIdProvider, (prev, next) {

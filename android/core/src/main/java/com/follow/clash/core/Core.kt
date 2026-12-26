@@ -55,6 +55,20 @@ object Core {
     /** Ends the Core's recording and drops what it holds; no Core running holds nothing. */
     fun stopUsage() = client.callIfRunning("usage.stop")
 
+    fun configureQuality(params: JsonObject) {
+        try {
+            client.call("quality.configure", params)
+        } catch (error: CoreCallException) {
+            if (error.kind != CoreCallException.NOT_RUNNING) throw error
+        }
+    }
+
+    fun takeQuality(): JsonObject = checkNotNull(client.call("quality.take")).asJsonObject
+
+    fun ackQuality(id: Long) {
+        client.call("quality.ack", mapOf("id" to id))
+    }
+
     fun updateNetwork(dns: List<String>?, interfaceChanged: Boolean): Boolean =
         client.send(
             "network.update",

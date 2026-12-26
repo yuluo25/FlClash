@@ -5422,4 +5422,412 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => 'Не создан';
+
+  @override
+  String get speedTestTitle => 'Полный тест скорости';
+
+  @override
+  String get speedNodes => 'Узлы для теста';
+
+  @override
+  String get speedMode => 'Режим теста';
+
+  @override
+  String get speedQuick => 'Быстро';
+
+  @override
+  String get speedDeep => 'Подробно';
+
+  @override
+  String get speedQuickHint =>
+      'По 5 коротких запросов на цель. Заголовки и установка соединений расходуют трафик.';
+
+  @override
+  String get speedDeepHint =>
+      'Цели проверяются по очереди. Лимит общий для приёма и передачи, без учёта накладных расходов и повторов.';
+
+  @override
+  String get speedEndpoint => 'Сервер теста';
+
+  @override
+  String get speedService => 'Сервис (необязательно)';
+
+  @override
+  String get speedParallel => 'Параллельно';
+
+  @override
+  String get speedFamily => 'IP цели';
+
+  @override
+  String get speedFamilyHint =>
+      'Выбор относится к цели. В автоматическом режиме версия IP может быть неизвестна.';
+
+  @override
+  String get speedInvalidUrl =>
+      'Введите HTTPS URL без учётных данных, запроса и фрагмента.';
+
+  @override
+  String get speedEndpointHint =>
+      'Используйте разрешённый сервер с GET /__down и POST /__up.';
+
+  @override
+  String get speedServiceHint =>
+      'Один дополнительный запрос HEAD на цель. Оставьте пустым, чтобы пропустить.';
+
+  @override
+  String get speedBudget => 'Лимит данных';
+
+  @override
+  String get speedSample => 'На цель';
+
+  @override
+  String get speedOverBudget =>
+      'Лимит превышен. Сократите число целей или увеличьте лимит.';
+
+  @override
+  String get speedStart => 'Начать тест';
+
+  @override
+  String get speedConfirmUpload => 'Разрешить отправку и приём данных?';
+
+  @override
+  String get speedConfirmHint =>
+      'Продолжайте, только если сервер разрешает тесты. Тестовые данные пройдут через выбранные узлы.';
+
+  @override
+  String get speedRunning => 'Тестирование…';
+
+  @override
+  String get speedQueued => 'В очереди';
+
+  @override
+  String get speedResults => 'Результаты';
+
+  @override
+  String get speedRetest => 'Повторить тест';
+
+  @override
+  String get speedContinue => 'К полному тесту';
+
+  @override
+  String get speedChanged =>
+      'Сеть или настройки изменились. Повторите тест, чтобы сравнить текущие маршруты.';
+
+  @override
+  String get speedStopped => 'Тест остановлен. Измеренные значения сохранены.';
+
+  @override
+  String get speedFinished => 'Завершено';
+
+  @override
+  String get speedSkipped => 'Не проверено';
+
+  @override
+  String get speedUsed => 'Данные теста';
+
+  @override
+  String get speedUnconfirmed =>
+      'Часть запросов не вернула объём данных. В итоге учтён только подтверждённый трафик.';
+
+  @override
+  String get speedJitter => 'Джиттер';
+
+  @override
+  String get speedRetransmit => 'Повторы';
+
+  @override
+  String get speedReach => 'Доступ';
+
+  @override
+  String get speedTarget => 'Сервис';
+
+  @override
+  String get speedComparison => 'Сравнение';
+
+  @override
+  String get speedNumbers => 'Числа';
+
+  @override
+  String get speedBars => 'Шкалы';
+
+  @override
+  String get speedShort => 'Мало данных';
+
+  @override
+  String get speedShortHint =>
+      'Скорость коротких передач приблизительна. Увеличьте объём данных для проверки.';
+
+  @override
+  String get speedSmallRequest => 'Короткие запросы';
+
+  @override
+  String get speedDefinition =>
+      'Задержка — медиана времени запросов, джиттер — разность P90 и медианы. Повторы показывают долю байтов, отправленных повторно первому TCP-узлу.';
+
+  @override
+  String get speedUnknownFamily => 'IP не проверен';
+
+  @override
+  String get speedUncalibrated => 'На этой платформе нет калибровки';
+
+  @override
+  String get speedMissing => 'Нет данных TCP';
+
+  @override
+  String get speedShared => 'Общее соединение';
+
+  @override
+  String get speedUnreadable => 'Не удалось получить достоверные данные.';
+
+  @override
+  String get speedRouteFailure => 'Маршрут или версия IP недоступны.';
+
+  @override
+  String get speedBadResponse => 'Сервер отклонил или не завершил запрос.';
+
+  @override
+  String get speedServiceNote =>
+      'Ответ HTTP подтверждает только связь с сервером, а не права доступа.';
+
+  @override
+  String get speedConfirmed => 'Разрешить и начать';
+
+  @override
+  String get speedChoose => 'Выберите узлы';
+
+  @override
+  String get speedSortHint =>
+      'Нажмите на заголовок для сортировки, повторно — для обратного порядка.';
+
+  @override
+  String get speedCandidateHint =>
+      'Выбраны успешные узлы с наименьшей задержкой в пределах лимита. Проверьте выбор.';
+
+  @override
+  String get speedProgress => 'Ход теста';
+
+  @override
+  String get speedLowLatency => 'Мин. задержка';
+
+  @override
+  String get speedToggleLayout => 'Вид результатов';
+
+  @override
+  String get speedStopOnExit => 'При выходе со страницы тест остановится.';
+
+  @override
+  String get qualityTitle => 'Качество сети';
+
+  @override
+  String get qualityRecord => 'Запись качества сети';
+
+  @override
+  String get qualityPrivacy =>
+      'Только локально, 7 дней. Наблюдаются текущие соединения без тестового трафика.';
+
+  @override
+  String get qualityEmpty => 'Пока нет обычных измерений';
+
+  @override
+  String get qualityError => 'Ошибка записи или хранения. Повторите попытку.';
+
+  @override
+  String get qualityFive => '5 мин';
+
+  @override
+  String get qualityHour => '1 ч';
+
+  @override
+  String get qualityDay => '24 ч';
+
+  @override
+  String get qualityWeek => '7 дней';
+
+  @override
+  String get qualityTrend => 'История сети';
+
+  @override
+  String get qualityRTT => 'Задержка TCP';
+
+  @override
+  String get qualityResent => 'Повторная передача';
+
+  @override
+  String get qualityMissing => 'Нет измерений';
+
+  @override
+  String get qualityNonTcp => 'Не TCP';
+
+  @override
+  String get qualityRaw => 'Без калибровки, только байты';
+
+  @override
+  String get qualityIdle => 'Нет отправки';
+
+  @override
+  String get qualitySamples => 'Замеры RTT';
+
+  @override
+  String get qualityFailed => 'Неудачные подключения';
+
+  @override
+  String get qualityAbnormal => 'Обрывы';
+
+  @override
+  String get qualityTimeouts => 'Тайм-ауты';
+
+  @override
+  String get qualityAttempts => 'Ошибки / попытки';
+
+  @override
+  String get qualityProxy => 'Прокси';
+
+  @override
+  String get qualityDirect => 'Прямые через ядро';
+
+  @override
+  String get qualityNodes => 'Профили узлов';
+
+  @override
+  String get qualityMultiple => 'Несколько линий';
+
+  @override
+  String get qualityEvents => 'События';
+
+  @override
+  String get qualityNetwork => 'Новый период сети';
+
+  @override
+  String get qualitySwitched => 'Смена узла';
+
+  @override
+  String get qualityGap => 'Пропуски';
+
+  @override
+  String get qualityStart => 'Начало теста';
+
+  @override
+  String get qualityEnd => 'Конец теста';
+
+  @override
+  String get qualityFocus => 'Приложение или сайт';
+
+  @override
+  String get qualityFocusHint =>
+      'Имя процесса или пакета и домен необязательны. Отмечаются только известные совпадения.';
+
+  @override
+  String get qualityBadDomain => 'Введите домен без протокола и пути.';
+
+  @override
+  String get qualityClear => 'Очистить историю';
+
+  @override
+  String get qualityClearHint =>
+      'Удалить все измерения и события? Настройки сохранятся.';
+
+  @override
+  String get qualityDiagnosis => 'Диагностика';
+
+  @override
+  String get qualityStability => 'Доля стабильных минут';
+
+  @override
+  String get qualityCoverage => 'Минут с данными';
+
+  @override
+  String get qualityPeak => 'Проблемные вечера · 19–22';
+
+  @override
+  String get qualityRecurrent => 'Повторные вечерние сбои';
+
+  @override
+  String get qualityNotice =>
+      'Сеть ухудшилась на две минуты. Нажмите для просмотра.';
+
+  @override
+  String get qualityLocal =>
+      'Проблемы и напрямую, и через прокси. Проверьте локальную сеть.';
+
+  @override
+  String get qualityShared => 'У проблемных узлов общий вход TCP.';
+
+  @override
+  String get qualityUnknown => 'Устойчивый сбой. Причина неясна.';
+
+  @override
+  String get qualityNormal => 'Устойчивых сбоев нет';
+
+  @override
+  String get qualityInsufficient => 'Мало данных';
+
+  @override
+  String get qualityMute => 'На час без звука';
+
+  @override
+  String get qualityResume => 'Включить уведомления';
+
+  @override
+  String get qualityDefinition =>
+      'Задержка — медиана средних RTT интервалов, разброс — разница с P90. Повторы только до TCP-узла.';
+
+  @override
+  String get qualityRule =>
+      'Только активные минуты. Оповещение после двух минут сбоя подряд. Смена сети и тесты исключены.';
+
+  @override
+  String get qualityLastTest => 'Последний тест';
+
+  @override
+  String get speedHigher => 'Длиннее — лучше';
+
+  @override
+  String get speedLower => 'Короче — лучше';
+
+  @override
+  String get speedDirectWarning =>
+      'Выбран DIRECT. Сайты увидят ваш прямой IP-адрес.';
+
+  @override
+  String get speedEntryFamily => 'Семейство адресов входящего узла TCP';
+
+  @override
+  String get speedPartial => 'Частично';
+
+  @override
+  String get qualityCompare => 'Совпавшие и непомеченные соединения';
+
+  @override
+  String get qualityMatched => 'Сбои среди совпавших';
+
+  @override
+  String get qualityUnmarked => 'Сбои среди непомеченных';
+
+  @override
+  String get qualityCompareHint =>
+      'Сравнение за одну минуту в одной сети на одном узле. Непомеченные соединения могут относиться к неизвестным приложениям или сайтам.';
+
+  @override
+  String get qualityConcentrated =>
+      'Больше сбоев у совпавших соединений. Проверьте приложение или сайт отдельно.';
+
+  @override
+  String get qualityNoConcentration => 'Явной концентрации сбоев нет';
+
+  @override
+  String get qualityLimits =>
+      'За минуту не менее 2 сбоев и 25% неудачных подключений, 2 обрывов, 3% повторов при 32 КиБ или более либо RTT вдвое выше нормы с ростом от 50 мс.';
+
+  @override
+  String get qualityIncidents => 'Затяжные сбои';
+
+  @override
+  String get qualityNoTracking => 'Запись отключена. Нажмите для настройки.';
+
+  @override
+  String get speedTargets => 'Количество целей';
+
+  @override
+  String get speedRateNote =>
+      'Скорость определяется по медиане до трёх замеров. Если суммарное время передачи хотя бы в одну сторону меньше секунды, выборка считается короткой.';
 }

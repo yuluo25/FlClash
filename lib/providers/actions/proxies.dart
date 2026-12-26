@@ -271,6 +271,13 @@ class ProxiesAction extends _$ProxiesAction {
     if (!changed) {
       return;
     }
+    if (ref.read(qualityMonitorProvider.exists)) {
+      unawaited(
+        ref
+            .read(qualityMonitorProvider.notifier)
+            .mark(QualityEventKind.switched, proxyName),
+      );
+    }
     try {
       if (ref.read(appSettingProvider).closeConnections) {
         await _core.api.closeConnections();

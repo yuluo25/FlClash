@@ -5418,4 +5418,413 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => 'Not generated';
+
+  @override
+  String get speedTestTitle => 'Deep speed test';
+
+  @override
+  String get speedNodes => 'Test nodes';
+
+  @override
+  String get speedMode => 'Test mode';
+
+  @override
+  String get speedQuick => 'Quick check';
+
+  @override
+  String get speedDeep => 'Deep test';
+
+  @override
+  String get speedQuickHint =>
+      'Five small requests per target. Headers and handshakes still use data.';
+
+  @override
+  String get speedDeepHint =>
+      'Tests one target at a time. Upload and download data share one limit. Protocol overhead and retries use additional data.';
+
+  @override
+  String get speedEndpoint => 'Speed test site';
+
+  @override
+  String get speedService => 'Optional service';
+
+  @override
+  String get speedParallel => 'Concurrent probes';
+
+  @override
+  String get speedFamily => 'Target IP version';
+
+  @override
+  String get speedFamilyHint =>
+      'Applies to the destination. Automatic mode may leave its IP version unknown.';
+
+  @override
+  String get speedInvalidUrl =>
+      'Use an HTTPS URL without credentials, a query or a fragment.';
+
+  @override
+  String get speedEndpointHint =>
+      'Use an authorized server supporting GET /__down and POST /__up.';
+
+  @override
+  String get speedServiceHint =>
+      'One extra HEAD request per target. Leave empty to skip.';
+
+  @override
+  String get speedBudget => 'Payload budget';
+
+  @override
+  String get speedSample => 'Per target';
+
+  @override
+  String get speedOverBudget =>
+      'Over budget. Select fewer targets or increase the limit.';
+
+  @override
+  String get speedStart => 'Start test';
+
+  @override
+  String get speedConfirmUpload => 'Allow uploads and downloads?';
+
+  @override
+  String get speedConfirmHint =>
+      'Only proceed if this server permits speed tests. Synthetic data will pass through the selected nodes.';
+
+  @override
+  String get speedRunning => 'Testing…';
+
+  @override
+  String get speedQueued => 'Queued';
+
+  @override
+  String get speedResults => 'Test results';
+
+  @override
+  String get speedRetest => 'Set up another test';
+
+  @override
+  String get speedContinue => 'Choose for deep test';
+
+  @override
+  String get speedChanged =>
+      'The network or configuration changed. Start a new test to compare current routes.';
+
+  @override
+  String get speedStopped => 'Stopped. Completed measurements are retained.';
+
+  @override
+  String get speedFinished => 'Completed';
+
+  @override
+  String get speedSkipped => 'Not tested';
+
+  @override
+  String get speedUsed => 'Test payload';
+
+  @override
+  String get speedUnconfirmed =>
+      'Some requests ended without a final byte count. The total only includes confirmed usage.';
+
+  @override
+  String get speedJitter => 'Jitter';
+
+  @override
+  String get speedRetransmit => 'Resent';
+
+  @override
+  String get speedReach => 'Reachable';
+
+  @override
+  String get speedTarget => 'Service';
+
+  @override
+  String get speedComparison => 'This test';
+
+  @override
+  String get speedNumbers => 'Numbers';
+
+  @override
+  String get speedBars => 'Bars';
+
+  @override
+  String get speedShort => 'Short sample';
+
+  @override
+  String get speedShortHint =>
+      'Brief transfers give approximate rates. Increase the sample size to verify.';
+
+  @override
+  String get speedSmallRequest => 'Small requests';
+
+  @override
+  String get speedDefinition =>
+      'Latency is the median request time. Jitter is P90 minus the median. Retransmission counts only local TCP bytes sent again to the first peer.';
+
+  @override
+  String get speedUnknownFamily => 'IP unverified';
+
+  @override
+  String get speedUncalibrated => 'Uncalibrated on this platform';
+
+  @override
+  String get speedMissing => 'No usable TCP sample';
+
+  @override
+  String get speedShared => 'Shared connection';
+
+  @override
+  String get speedUnreadable =>
+      'The speed test did not return a usable measurement.';
+
+  @override
+  String get speedRouteFailure => 'This route or IP version was unavailable.';
+
+  @override
+  String get speedBadResponse =>
+      'The test server rejected or did not complete the request.';
+
+  @override
+  String get speedServiceNote =>
+      'An HTTP response shows reachability only. A restricted response does not imply access.';
+
+  @override
+  String get speedConfirmed => 'Accept and test';
+
+  @override
+  String get speedChoose => 'Choose nodes';
+
+  @override
+  String get speedSortHint => 'Tap a column to sort or reverse its order.';
+
+  @override
+  String get speedCandidateHint =>
+      'The quickest successful nodes that fit the budget are selected. Review your choices before starting.';
+
+  @override
+  String get speedProgress => 'Test progress';
+
+  @override
+  String get speedLowLatency => 'Lowest latency';
+
+  @override
+  String get speedToggleLayout => 'Result layout';
+
+  @override
+  String get speedStopOnExit => 'Leaving this page stops the test.';
+
+  @override
+  String get qualityTitle => 'Line quality';
+
+  @override
+  String get qualityRecord => 'Record line quality';
+
+  @override
+  String get qualityPrivacy =>
+      'Local only, for 7 days. Monitors existing connections without test traffic.';
+
+  @override
+  String get qualityEmpty => 'No everyday samples yet';
+
+  @override
+  String get qualityError => 'Quality recording or storage failed. Try again.';
+
+  @override
+  String get qualityFive => '5 min';
+
+  @override
+  String get qualityHour => '1 h';
+
+  @override
+  String get qualityDay => '24 h';
+
+  @override
+  String get qualityWeek => '7 days';
+
+  @override
+  String get qualityTrend => 'Line history';
+
+  @override
+  String get qualityRTT => 'TCP latency';
+
+  @override
+  String get qualityResent => 'Send retransmission';
+
+  @override
+  String get qualityMissing => 'No valid sample';
+
+  @override
+  String get qualityNonTcp => 'TCP does not apply';
+
+  @override
+  String get qualityRaw => 'Uncalibrated · bytes only';
+
+  @override
+  String get qualityIdle => 'No data sent';
+
+  @override
+  String get qualitySamples => 'RTT samples';
+
+  @override
+  String get qualityFailed => 'Failed connections';
+
+  @override
+  String get qualityAbnormal => 'Unexpected closes';
+
+  @override
+  String get qualityTimeouts => 'Timeouts';
+
+  @override
+  String get qualityAttempts => 'Failed attempts / total';
+
+  @override
+  String get qualityProxy => 'Proxied';
+
+  @override
+  String get qualityDirect => 'Managed direct';
+
+  @override
+  String get qualityNodes => 'Node profiles';
+
+  @override
+  String get qualityMultiple => 'Multiple lines';
+
+  @override
+  String get qualityEvents => 'Events';
+
+  @override
+  String get qualityNetwork => 'New network period';
+
+  @override
+  String get qualitySwitched => 'Node switched';
+
+  @override
+  String get qualityGap => 'Missed observations';
+
+  @override
+  String get qualityStart => 'Manual test started';
+
+  @override
+  String get qualityEnd => 'Manual test ended';
+
+  @override
+  String get qualityFocus => 'Focus on an app or site';
+
+  @override
+  String get qualityFocusHint =>
+      'Optional process or package name and domain. Only matching events are marked when metadata is available.';
+
+  @override
+  String get qualityBadDomain => 'Enter a domain without a scheme or path.';
+
+  @override
+  String get qualityClear => 'Clear line history';
+
+  @override
+  String get qualityClearHint =>
+      'Delete all recorded samples and events on this device? Recording settings are kept.';
+
+  @override
+  String get qualityDiagnosis => 'Diagnostics';
+
+  @override
+  String get qualityStability => 'Stable minutes';
+
+  @override
+  String get qualityCoverage => 'Measured minutes';
+
+  @override
+  String get qualityPeak => 'Evenings with issues · 19–22';
+
+  @override
+  String get qualityRecurrent => 'Repeated evening degradation';
+
+  @override
+  String get qualityNotice =>
+      'Line quality declined for two minutes. Tap to review.';
+
+  @override
+  String get qualityLocal =>
+      'Direct and proxied traffic degraded together. Check the local network.';
+
+  @override
+  String get qualityShared => 'Multiple affected nodes share a TCP entry.';
+
+  @override
+  String get qualityUnknown => 'Sustained issue. The cause is unclear.';
+
+  @override
+  String get qualityNormal => 'No sustained issue detected';
+
+  @override
+  String get qualityInsufficient => 'More samples needed';
+
+  @override
+  String get qualityMute => 'Mute for 1 hour';
+
+  @override
+  String get qualityResume => 'Resume alerts';
+
+  @override
+  String get qualityDefinition =>
+      'Latency is the median of interval RTT averages. Jitter is P90 minus median. Retransmission covers local sends to the TCP peer only.';
+
+  @override
+  String get qualityRule =>
+      'Only active minutes count. Two consecutive abnormal minutes trigger an alert. Network changes and manual tests are excluded.';
+
+  @override
+  String get qualityLastTest => 'Last manual test';
+
+  @override
+  String get speedHigher => 'Longer is better';
+
+  @override
+  String get speedLower => 'Shorter is better';
+
+  @override
+  String get speedDirectWarning =>
+      'DIRECT is selected. Sites can see your direct IP address.';
+
+  @override
+  String get speedEntryFamily => 'TCP entry address family';
+
+  @override
+  String get speedPartial => 'Partial results';
+
+  @override
+  String get qualityCompare => 'Matched and unmarked connections';
+
+  @override
+  String get qualityMatched => 'Matched failures';
+
+  @override
+  String get qualityUnmarked => 'Unmarked failures';
+
+  @override
+  String get qualityCompareHint =>
+      'Compares the same node, network and minute. Unmarked traffic can include unknown apps or sites.';
+
+  @override
+  String get qualityConcentrated =>
+      'More failures among matched connections. Check the app or service separately.';
+
+  @override
+  String get qualityNoConcentration => 'No clear concentration of failures';
+
+  @override
+  String get qualityLimits =>
+      'Per minute, at least 2 failed connections and 25% failures, 2 abnormal closes, 3% retransmission on 32 KiB or more, or RTT at least twice the baseline and 50 ms higher.';
+
+  @override
+  String get qualityIncidents => 'Sustained issues';
+
+  @override
+  String get qualityNoTracking => 'Recording off. Tap to set up.';
+
+  @override
+  String get speedTargets => 'Test targets';
+
+  @override
+  String get speedRateNote =>
+      'Rates are median values from up to three rounds. Less than one second of transfer time in either direction counts as a short sample.';
 }

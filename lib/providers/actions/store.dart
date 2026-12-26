@@ -65,6 +65,9 @@ class StoreAction extends _$StoreAction {
       }),
     );
     await ref.read(usageActionProvider.notifier).close();
+    if (ref.read(qualityMonitorProvider.exists)) {
+      await ref.read(qualityMonitorProvider.notifier).close();
+    }
     await clearAppData();
     unawaited(ref.read(systemActionProvider.notifier).handleExit(false));
   }

@@ -28,6 +28,7 @@ internal class UsageCollector(
     private val runState: StateFlow<RunState>,
     private val screenOn: Flow<Boolean>,
     private val log: (String) -> Unit,
+    private val quality: ((Boolean) -> Unit)? = null,
 ) {
     fun start(scope: CoroutineScope) {
         scope.launch {
@@ -38,11 +39,13 @@ internal class UsageCollector(
                     screenOn.distinctUntilChanged().collectLatest { on ->
                         while (true) {
                             step(UsageSpool::collect)
+                            quality?.invoke(false)
                             delay(nextDelayMillis(on, System.currentTimeMillis()))
                         }
                     }
                 } else if (ran) {
                     step(UsageSpool::endRun)
+                    quality?.invoke(true)
                 }
             }
         }
@@ -76,8 +79,10 @@ internal class UsageCollector(
         fun launch() {
             val application = GlobalState.application
             spool.accept(application.usageRecording)
-            UsageCollector(spool, ServiceState.runState, application.screenOn(), log = GlobalState::log)
-                .start(GlobalState + Dispatchers.IO)
+            UsageCollector(spool, ServiceState.runState, application.screenOn(), log = GlobalState::log) { ending ->
+                runCatching { QualitySpool.instance.collect(ending) }
+                    .onFailure { GlobalState.log("Unable to collect line quality") }
+            }.start(GlobalState + Dispatchers.IO)
         }
 
         private fun Context.screenOn(): Flow<Boolean> {

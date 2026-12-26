@@ -15,8 +15,13 @@ void main() {
   setUpAll(() async {
     home = Directory.systemTemp.createTempSync('flclash-backup-rules-');
     await useAppPaths(home);
-    final name = basename(await appPath.usageDatabasePath);
-    files = {name, '$name-wal', '$name-shm', '$name-journal'};
+    files = {
+      for (final name in [
+        basename(await appPath.usageDatabasePath),
+        basename(await appPath.qualityDatabasePath),
+      ])
+        for (final suffix in ['', '-wal', '-shm', '-journal']) '$name$suffix',
+    };
   });
 
   tearDownAll(() {
@@ -34,7 +39,7 @@ void main() {
     ).allMatches(scope).map((match) => match.group(1)!).toSet();
   }
 
-  test('the traffic statistics stay out of every Android backup', () {
+  test('traffic and line history stay out of every Android backup', () {
     final manifest = read('AndroidManifest.xml');
     expect(manifest, contains('android:fullBackupContent="@xml/backup_rules"'));
     expect(

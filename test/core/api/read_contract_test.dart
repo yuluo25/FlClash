@@ -40,6 +40,8 @@ _Vocabulary _enum<T extends Enum>(
 /// its name in `$defs`.
 final Map<String, _Vocabulary> _vocabularies = {
   'StatsView': _enum(StatsView.values),
+  'SpeedMode': _enum(SpeedMode.values),
+  'SpeedFamily': _enum(SpeedFamily.values),
   'EngineState': _enum(
     EngineState.values,
     parse: EngineState.parse,
@@ -129,6 +131,7 @@ const _argumentTypes = {
 /// a value it does not know reaches the views as text, not as a decode.
 const _keptAsText = {
   'DelayRunEvent',
+  'QualityMissing',
   'FindProcessMode',
   'Network',
   'MeshState',

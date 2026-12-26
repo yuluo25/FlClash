@@ -28,6 +28,7 @@ Future<void> clearAppData() async {
   for (final path in [
     await appPath.databasePath,
     await appPath.usageDatabasePath,
+    await appPath.qualityDatabasePath,
   ]) {
     await File(path).safeDelete(recursive: true);
     await File('$path-wal').safeDelete(recursive: true);
@@ -35,4 +36,5 @@ Future<void> clearAppData() async {
   }
   await Directory(await appPath.profilesPath).safeDelete(recursive: true);
   await service?.clearUsage();
+  await service?.clearQuality();
 }

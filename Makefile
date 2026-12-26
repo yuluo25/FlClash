@@ -158,8 +158,16 @@ core-sent-config: ## Load the config each platform sends with concord -t
 core-gate: core-check core-test core-sent-config ## The full Concord gate: also deny, fuzz, release build and size budget
 	cd concord && $(CARGO) deny check
 	cd concord && $(CARGO) check --manifest-path fuzz/Cargo.toml
+ifeq ($(shell uname -s),Darwin)
+	# Match the app's deployment target and dist flags. A bare build embeds
+	# local paths and links for rustc's older minimum macOS version.
+	cd concord && MACOSX_DEPLOYMENT_TARGET=12.0 $(CARGO) xtask dist \
+		--target "$$(rustc --print host-tuple)" --out target/core-gate --remap ..=.
+	cd concord && $(CARGO) xtask check-size target/core-gate/concord $(CORE_MAX_BYTES)
+else
 	cd concord && $(CARGO) build --release -p concord-desktop
 	cd concord && $(CARGO) xtask check-size target/release/concord $(CORE_MAX_BYTES)
+endif
 
 core-schema: ## Rewrite concord/schema/ after an API or config change
 	cd concord && $(CARGO) xtask schema

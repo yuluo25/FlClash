@@ -162,6 +162,20 @@ final Map<String, _Call> _calls = {
     api.watchTraffic(intervalMs: 1000, onlyProxy: true, changesOnly: true),
   ),
   'traffic.reset': (api) => api.resetTraffic(),
+  'quality.configure': (api) => api.configureQuality(
+    QualityConfig(
+      enabled: true,
+      key: '1' * 64,
+      scope: '123',
+      service: 'example.com',
+      app: 'browser',
+    ),
+  ),
+  'quality.take': (api) async {
+    await (api as RpcCoreApi).client.ready();
+    return api.takeQuality();
+  },
+  'quality.ack': (api) => api.ackQuality(1),
   'usage.take': (api) async {
     await (api as RpcCoreApi).client.ready();
     return api.takeUsage();
@@ -196,6 +210,17 @@ final Map<String, _Call> _calls = {
     ['google'],
     timeout: 3000,
     guard: const Duration(seconds: 5),
+  ),
+  'probe.speed': (api) => api.testSpeed(
+    const SpeedRequest(
+      proxy: 'p',
+      mode: SpeedMode.deep,
+      family: SpeedFamily.v6,
+      endpoint: 'https://speed.example',
+      serviceUrl: 'https://service.example',
+      maxBytes: 3000000,
+      timeout: Duration(seconds: 30),
+    ),
   ),
   'mitm.certificate': (api) => api.mitmCertificate(),
   'mitm.generateCertificate': (api) => api.generateMitmCertificate(),

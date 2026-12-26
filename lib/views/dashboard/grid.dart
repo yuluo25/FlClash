@@ -25,6 +25,7 @@ extension DashboardWidgetGrid on DashboardWidget {
     DashboardWidget.connectionStats ||
     DashboardWidget.intranetIp ||
     DashboardWidget.memoryInfo ||
+    DashboardWidget.lineQuality ||
     DashboardWidget.usageToday => false,
   };
 
@@ -38,6 +39,7 @@ extension DashboardWidgetGrid on DashboardWidget {
     DashboardWidget.profiles ||
     DashboardWidget.intranetIp ||
     DashboardWidget.memoryInfo ||
+    DashboardWidget.lineQuality ||
     DashboardWidget.usageToday => heights.middle,
     DashboardWidget.proxyGroups ||
     DashboardWidget.connectionStats => heights.summary,
@@ -55,6 +57,7 @@ extension DashboardWidgetGrid on DashboardWidget {
     DashboardWidget.connectionStats ||
     DashboardWidget.intranetIp ||
     DashboardWidget.memoryInfo ||
+    DashboardWidget.lineQuality ||
     DashboardWidget.usageToday => true,
   };
 
@@ -97,6 +100,7 @@ extension DashboardWidgetGrid on DashboardWidget {
       DashboardWidget.intranetIp => const IntranetIpCard(),
       DashboardWidget.memoryInfo => const MemoryInfo(),
       DashboardWidget.usageToday => const UsageTodayCard(),
+      DashboardWidget.lineQuality => const LineQualityCard(),
     };
   }
 }

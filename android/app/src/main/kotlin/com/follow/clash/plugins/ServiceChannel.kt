@@ -1,6 +1,7 @@
 package com.follow.clash.plugins
 
 import com.follow.clash.ServiceStateMachine
+import com.follow.clash.QualitySpool
 import com.follow.clash.common.Components
 import com.follow.clash.common.RunId
 import com.follow.clash.models.SharedState
@@ -109,6 +110,19 @@ internal class ServiceChannel(
             "pause" -> result.taken(machine.pause(this, revision(), call.argument("expected")))
             "resume" -> result.taken(machine.resume(this, revision(), call.argument("expected")))
             "setUsageRecording" -> setUsageRecording(call, result)
+            "configureQuality" -> qualityCall(result) {
+                QualitySpool.instance.configure(call.arguments as String)
+                null
+            }
+            "readQuality" -> qualityCall(result) { QualitySpool.instance.read(call.arguments == true) }
+            "ackQuality" -> qualityCall(result) {
+                QualitySpool.instance.acknowledge((call.arguments as Number).toLong())
+                null
+            }
+            "clearQuality" -> qualityCall(result) {
+                QualitySpool.instance.clear()
+                null
+            }
             "collectUsage" -> usageCall(result) {
                 machine.spool.collect()
                 null
@@ -182,6 +196,14 @@ internal class ServiceChannel(
             runCatching(work)
                 .onSuccess(result::success)
                 .onFailure { result.error("USAGE_SPOOL", it.message, null) }
+        }
+    }
+
+    private fun qualityCall(result: MethodChannel.Result, work: () -> Any?) {
+        scope.launch(Dispatchers.IO) {
+            runCatching(work)
+                .onSuccess(result::success)
+                .onFailure { result.error("QUALITY_SPOOL", "Quality collection failed", null) }
         }
     }
 

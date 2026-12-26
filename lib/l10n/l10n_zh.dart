@@ -5125,4 +5125,388 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => '未生成';
+
+  @override
+  String get speedTestTitle => '深度测速';
+
+  @override
+  String get speedNodes => '测试节点';
+
+  @override
+  String get speedMode => '测试方式';
+
+  @override
+  String get speedQuick => '快速筛选';
+
+  @override
+  String get speedDeep => '深度测试';
+
+  @override
+  String get speedQuickHint => '每个目标发送 5 次小请求，握手和请求头仍会产生流量。';
+
+  @override
+  String get speedDeepHint => '逐条测试，上传和下载共用载荷上限。协议开销和重传会额外消耗流量。';
+
+  @override
+  String get speedEndpoint => '测速站点';
+
+  @override
+  String get speedService => '目标服务（可选）';
+
+  @override
+  String get speedParallel => '并发数';
+
+  @override
+  String get speedFamily => '目标地址族';
+
+  @override
+  String get speedFamilyHint => '仅控制测试目标的地址族。自动模式下可能无法确认目标地址族。';
+
+  @override
+  String get speedInvalidUrl => '请使用不含账号、查询参数和片段的 HTTPS 地址。';
+
+  @override
+  String get speedEndpointHint => '请使用允许测速并支持 GET /__down 和 POST /__up 的站点。';
+
+  @override
+  String get speedServiceHint => '每个目标额外发送一次 HEAD 请求，留空则跳过。';
+
+  @override
+  String get speedBudget => '流量预算';
+
+  @override
+  String get speedSample => '每个目标';
+
+  @override
+  String get speedOverBudget => '超出预算，请减少测试目标或提高上限。';
+
+  @override
+  String get speedStart => '开始测试';
+
+  @override
+  String get speedConfirmUpload => '允许上传和下载测试数据？';
+
+  @override
+  String get speedConfirmHint => '仅在站点允许测速时继续。测试数据将通过所选节点收发。';
+
+  @override
+  String get speedRunning => '正在测速';
+
+  @override
+  String get speedQueued => '等待测试';
+
+  @override
+  String get speedResults => '测速结果';
+
+  @override
+  String get speedRetest => '重新测试';
+
+  @override
+  String get speedContinue => '选择节点继续深测';
+
+  @override
+  String get speedChanged => '网络或配置已变化，请重新测试以比较当前线路。';
+
+  @override
+  String get speedStopped => '已停止，保留已完成的结果。';
+
+  @override
+  String get speedFinished => '已完成';
+
+  @override
+  String get speedSkipped => '未测试';
+
+  @override
+  String get speedUsed => '测试载荷';
+
+  @override
+  String get speedUnconfirmed => '部分请求未返回最终流量，合计仅包含已确认用量。';
+
+  @override
+  String get speedJitter => '抖动';
+
+  @override
+  String get speedRetransmit => '重传';
+
+  @override
+  String get speedReach => '连通';
+
+  @override
+  String get speedTarget => '服务';
+
+  @override
+  String get speedComparison => '本次对比';
+
+  @override
+  String get speedNumbers => '数字';
+
+  @override
+  String get speedBars => '条形';
+
+  @override
+  String get speedShort => '短样本';
+
+  @override
+  String get speedShortHint => '短样本仅供参考，可增加单次用量复测。';
+
+  @override
+  String get speedSmallRequest => '小请求';
+
+  @override
+  String get speedDefinition =>
+      '延迟取请求耗时中位数，抖动为 P90 与中位数之差。重传仅反映本机发往 TCP 对端的重传字节占比。';
+
+  @override
+  String get speedUnknownFamily => '地址族未确认';
+
+  @override
+  String get speedUncalibrated => '此平台尚未校准';
+
+  @override
+  String get speedMissing => '无有效 TCP 样本';
+
+  @override
+  String get speedShared => '共用连接';
+
+  @override
+  String get speedUnreadable => '测速未返回有效数据。';
+
+  @override
+  String get speedRouteFailure => '该线路或地址族不可用。';
+
+  @override
+  String get speedBadResponse => '测速站点拒绝或未完成请求。';
+
+  @override
+  String get speedServiceNote => '收到 HTTP 响应仅表示目标可达，受限响应不能证明可正常使用。';
+
+  @override
+  String get speedConfirmed => '同意并测试';
+
+  @override
+  String get speedChoose => '选择节点';
+
+  @override
+  String get speedSortHint => '点按表头排序，再次点按反向排序。';
+
+  @override
+  String get speedCandidateHint => '已按延迟从低到高预选预算内可用的节点，请核对后开始。';
+
+  @override
+  String get speedProgress => '测试进度';
+
+  @override
+  String get speedLowLatency => '最低延迟';
+
+  @override
+  String get speedToggleLayout => '结果布局';
+
+  @override
+  String get speedStopOnExit => '离开此页面将停止测试。';
+
+  @override
+  String get qualityTitle => '线路质量';
+
+  @override
+  String get qualityRecord => '记录线路质量';
+
+  @override
+  String get qualityPrivacy => '仅在本机保留 7 天。观察已有连接，不产生测速流量。';
+
+  @override
+  String get qualityEmpty => '暂无日常样本';
+
+  @override
+  String get qualityError => '采集或保存失败，请重试。';
+
+  @override
+  String get qualityFive => '5 分钟';
+
+  @override
+  String get qualityHour => '1 小时';
+
+  @override
+  String get qualityDay => '24 小时';
+
+  @override
+  String get qualityWeek => '7 天';
+
+  @override
+  String get qualityTrend => '线路趋势';
+
+  @override
+  String get qualityRTT => 'TCP 延迟';
+
+  @override
+  String get qualityResent => '发送重传';
+
+  @override
+  String get qualityMissing => '无有效样本';
+
+  @override
+  String get qualityNonTcp => '不适用 TCP';
+
+  @override
+  String get qualityRaw => '尚未校准，仅显示字节';
+
+  @override
+  String get qualityIdle => '未发送数据';
+
+  @override
+  String get qualitySamples => 'RTT 样本';
+
+  @override
+  String get qualityFailed => '建连失败';
+
+  @override
+  String get qualityAbnormal => '异常断开';
+
+  @override
+  String get qualityTimeouts => '超时';
+
+  @override
+  String get qualityAttempts => '拨号失败 / 尝试';
+
+  @override
+  String get qualityProxy => '代理线路';
+
+  @override
+  String get qualityDirect => '受管直连';
+
+  @override
+  String get qualityNodes => '节点档案';
+
+  @override
+  String get qualityMultiple => '多条线路';
+
+  @override
+  String get qualityEvents => '事件记录';
+
+  @override
+  String get qualityNetwork => '网络时段变更';
+
+  @override
+  String get qualitySwitched => '切换节点';
+
+  @override
+  String get qualityGap => '缺失记录';
+
+  @override
+  String get qualityStart => '手动测速开始';
+
+  @override
+  String get qualityEnd => '手动测速结束';
+
+  @override
+  String get qualityFocus => '关注应用或站点';
+
+  @override
+  String get qualityFocusHint => '可选填进程名或包名、域名。仅在已有信息可匹配时标记对应事件。';
+
+  @override
+  String get qualityBadDomain => '请输入域名，不含协议或路径。';
+
+  @override
+  String get qualityClear => '清空线路记录';
+
+  @override
+  String get qualityClearHint => '删除本机所有线路样本和事件？采集设置会保留。';
+
+  @override
+  String get qualityDiagnosis => '异常诊断';
+
+  @override
+  String get qualityStability => '稳定分钟占比';
+
+  @override
+  String get qualityCoverage => '有效分钟';
+
+  @override
+  String get qualityPeak => '异常晚高峰天数 · 19–22 时';
+
+  @override
+  String get qualityRecurrent => '多个晚高峰出现异常';
+
+  @override
+  String get qualityNotice => '线路连续两分钟异常，点此回看。';
+
+  @override
+  String get qualityLocal => '直连与代理同期异常，建议先检查本地网络。';
+
+  @override
+  String get qualityShared => '多个异常节点共用同一 TCP 入口。';
+
+  @override
+  String get qualityUnknown => '持续异常，原因待确认。';
+
+  @override
+  String get qualityNormal => '未发现持续异常';
+
+  @override
+  String get qualityInsufficient => '样本不足';
+
+  @override
+  String get qualityMute => '静音 1 小时';
+
+  @override
+  String get qualityResume => '恢复提醒';
+
+  @override
+  String get qualityDefinition =>
+      '延迟取各时段平均 RTT 的中位数，抖动取 P90 与中位数之差。重传仅反映本机到 TCP 对端的发送情况。';
+
+  @override
+  String get qualityRule => '只统计样本充足的活跃分钟。连续两个有效分钟异常才提醒，切网和手动测速期间跳过。';
+
+  @override
+  String get qualityLastTest => '最近手动测速';
+
+  @override
+  String get speedHigher => '越长越好';
+
+  @override
+  String get speedLower => '越短越好';
+
+  @override
+  String get speedDirectWarning => '已选择 DIRECT，测试站点可以看到你的直连 IP 地址。';
+
+  @override
+  String get speedEntryFamily => 'TCP 入口地址族';
+
+  @override
+  String get speedPartial => '部分完成';
+
+  @override
+  String get qualityCompare => '匹配与未标记的连接';
+
+  @override
+  String get qualityMatched => '匹配连接失败';
+
+  @override
+  String get qualityUnmarked => '未标记连接失败';
+
+  @override
+  String get qualityCompareHint => '仅比较同节点、同网络、同一分钟的样本。未标记的连接也可能来自无法识别的应用或站点。';
+
+  @override
+  String get qualityConcentrated => '失败集中在匹配的连接上，建议单独检查该应用或站点。';
+
+  @override
+  String get qualityNoConcentration => '未发现失败集中在匹配的连接上';
+
+  @override
+  String get qualityLimits =>
+      '每分钟建连失败至少 2 次且占比达 25%，异常断开至少 2 次，发送至少 32 KiB 且重传达 3%，或 RTT 达基线的 2 倍且增加至少 50 ms，任一项即计为异常。';
+
+  @override
+  String get qualityIncidents => '持续异常记录';
+
+  @override
+  String get qualityNoTracking => '记录已关闭，点此设置。';
+
+  @override
+  String get speedTargets => '测试目标数';
+
+  @override
+  String get speedRateNote => '上下载速率取最多三轮的中位数。上传或下载的累计传输时间不足一秒时会标为短样本。';
 }

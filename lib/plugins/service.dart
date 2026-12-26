@@ -284,6 +284,18 @@ class Service {
 
   Future<void> clearUsage() => methodChannel.invokeMethod<void>('clearUsage');
 
+  Future<void> configureQuality(String config) =>
+      methodChannel.invokeMethod<void>('configureQuality', config);
+
+  Future<String?> readQuality({required bool storedOnly}) =>
+      methodChannel.invokeMethod<String>('readQuality', storedOnly);
+
+  Future<void> ackQuality(int id) =>
+      methodChannel.invokeMethod<void>('ackQuality', id);
+
+  Future<void> clearQuality() =>
+      methodChannel.invokeMethod<void>('clearQuality');
+
   bool get hasListeners {
     return _listeners.isNotEmpty;
   }

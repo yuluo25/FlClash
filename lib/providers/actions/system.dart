@@ -118,6 +118,9 @@ class SystemAction extends _$SystemAction {
   @protected
   Future<void> closeCore() async {
     await ref.read(usageActionProvider.notifier).collectLast();
+    if (ref.read(qualityMonitorProvider.exists)) {
+      await ref.read(qualityMonitorProvider.notifier).finish();
+    }
     await _core.close();
     commonPrint.log('exit');
   }

@@ -625,18 +625,18 @@ void main() {
       DashboardWidget.serviceStatus,
     ]);
     await pumpEditor(tester, size: const Size(412, 700));
-    final position = positionOf(tester);
-    position.jumpTo(position.maxScrollExtent - 330);
+    final row = addRow('Network speed');
+    await Scrollable.ensureVisible(tester.element(row), alignment: 0.88);
     await tester.pump();
-    final before = position.pixels;
+    final before = positionOf(tester).pixels;
     final speed = find.byType(NetworkSpeedCard);
 
-    await tester.tap(addRow('Network speed'));
+    await tester.tap(row);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(opacityOf(tester, speed), 0);
-    expect(position.pixels, greaterThan(before));
+    expect(positionOf(tester).pixels, greaterThan(before));
 
     await settle(tester);
 

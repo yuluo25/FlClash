@@ -4,6 +4,8 @@ part 'event_dto.dart';
 part 'mesh_dto.dart';
 part 'mitm_query_dto.dart';
 part 'module_dto.dart';
+part 'quality_dto.dart';
+part 'speed_dto.dart';
 
 typedef JsonMap = Map<String, Object?>;
 

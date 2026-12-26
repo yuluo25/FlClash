@@ -266,6 +266,17 @@ final class RpcCoreApi implements CoreApi {
   );
 
   @override
+  Future<SpeedResult> testSpeed(SpeedRequest request, {Future<void>? abort}) =>
+      _call(
+        'probe.speed',
+        (r) => SpeedResult.fromJson(_object(r)),
+        params: request.toJson(),
+        timeout: request.timeout + const Duration(seconds: 3),
+        generation: client.readyGeneration,
+        abort: abort,
+      );
+
+  @override
   Future<Map<int, String>> validateProxies(List<JsonMap> proxies) => _call(
     'validate.proxies',
     (r) => indexedIssuesOf(_object(r)),
@@ -372,6 +383,20 @@ final class RpcCoreApi implements CoreApi {
 
   @override
   Future<void> resetTraffic() => _command('traffic.reset');
+
+  @override
+  Future<void> configureQuality(QualityConfig config) =>
+      _command('quality.configure', params: config.toJson());
+
+  @override
+  Future<QualityBatch> takeQuality() => client.callReady(
+    'quality.take',
+    decode: (r) => QualityBatch.fromJson(_object(r)),
+  );
+
+  @override
+  Future<void> ackQuality(int id) =>
+      _command('quality.ack', params: {'id': id});
 
   @override
   int? get readySession => client.readyGeneration;

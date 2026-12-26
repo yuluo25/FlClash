@@ -285,6 +285,8 @@ abstract interface class CoreApi {
     Future<void>? abort,
   });
 
+  Future<SpeedResult> testSpeed(SpeedRequest request, {Future<void>? abort});
+
   Future<Map<int, String>> validateProxies(List<JsonMap> proxies);
 
   Future<Map<int, String>> validateFilters(List<String> filters);
@@ -318,6 +320,12 @@ abstract interface class CoreApi {
   });
 
   Future<void> resetTraffic();
+
+  Future<void> configureQuality(QualityConfig config);
+
+  Future<QualityBatch> takeQuality();
+
+  Future<void> ackQuality(int id);
 
   /// The traffic counted and not yet acked, the empty batch when there is none.
   /// A batch comes again until acked, and the first call starts the recording.

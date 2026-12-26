@@ -4,6 +4,8 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/proxies/list.dart';
+import 'package:fl_clash/views/quality/page.dart';
+import 'package:fl_clash/features/quality/history.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -109,6 +111,17 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
           (state) =>
               state.copyWith(hideTimeoutProxies: !state.hideTimeoutProxies),
         ),
+      ),
+      PopupMenuItem(
+        glyph: AppGlyphs.radar,
+        label: appLocalizations.qualityTitle,
+        section: const PopupMenuSection(),
+        onPressed: () => showQuality(context, window: QualityWindow.day),
+      ),
+      PopupMenuItem(
+        glyph: AppGlyphs.speed,
+        label: appLocalizations.speedTestTitle,
+        onPressed: () => showSpeedTest(context),
       ),
     ];
   }

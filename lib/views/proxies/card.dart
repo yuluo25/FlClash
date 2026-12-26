@@ -5,6 +5,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/quality/page.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -126,6 +127,20 @@ class ProxyCard extends ConsumerWidget {
           label: appLocalizations.addToLocalProxies,
           onPressed: () => _handleAddToLocalProxies(ref),
         ),
+      if (GroupTypeExtension.getGroupType(proxy.type) == null &&
+          (!reservedCustomProxyNames.contains(proxy.name) ||
+              proxy.name == 'DIRECT')) ...[
+        PopupMenuItem(
+          glyph: AppGlyphs.radar,
+          label: appLocalizations.qualityNodes,
+          onPressed: () => showQuality(context, label: proxy.name),
+        ),
+        PopupMenuItem(
+          glyph: AppGlyphs.speed,
+          label: appLocalizations.speedTestTitle,
+          onPressed: () => showSpeedTest(context, node: proxy.name),
+        ),
+      ],
     ];
   }
 

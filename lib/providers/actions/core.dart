@@ -126,6 +126,9 @@ class CoreAction extends _$CoreAction {
     // Only then, so a restart of a lost Core is asked for at once.
     if (ref.read(coreStatusProvider) == CoreStatus.connected) {
       await ref.read(usageActionProvider.notifier).collectLast();
+      if (ref.read(qualityMonitorProvider.exists)) {
+        await ref.read(qualityMonitorProvider.notifier).finish();
+      }
     }
     ref.read(coreStatusProvider.notifier).value = CoreStatus.connecting;
     return _applyLifecycleResult(await restartLifecycle(), statusFirst: true);
