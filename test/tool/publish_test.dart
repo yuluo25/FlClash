@@ -268,6 +268,27 @@ void main() {
     );
   });
 
+  test('manual macOS recovery builds the selected tag without publishing', () {
+    final jobs = workflowJobs();
+    final recovery = jobs['macos-recovery'] as YamlMap;
+    expect(
+      recovery['if'],
+      contains("github.event_name == 'workflow_dispatch'"),
+    );
+    expect(recovery['if'], contains("inputs.macos_tag != ''"));
+    expect(recovery['needs'], 'version');
+    expect(recovery['strategy']['matrix']['platform'], ['macos']);
+    expect(recovery['steps'], equals(jobs['build']['steps']));
+    final steps = (recovery['steps'] as YamlList).cast<YamlMap>();
+    final checkout = steps.singleWhere((step) => step['name'] == 'Checkout');
+    expect(checkout['with']['ref'], contains('needs.version.outputs.commit'));
+    final package = steps.singleWhere((step) => step['name'] == 'Package');
+    expect(package['run'], contains(r'--tag ${{ needs.version.outputs.tag }}'));
+    for (final job in ['build', 'upload']) {
+      expect(jobs[job]['if'], isNot(contains('workflow_dispatch')));
+    }
+  });
+
   test(
     'CI hands off checked packages for offline signing without write access',
     () {
