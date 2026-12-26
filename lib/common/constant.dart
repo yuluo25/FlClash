@@ -9,6 +9,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:flutter/widgets.dart';
 
 import 'layout.dart';
+import 'release_asset.dart' show releaseRepository;
 import 'system.dart';
 
 /// Subscription servers match it in the User-Agent and the Helper accepts a
@@ -146,7 +147,7 @@ const systemDnsRecordKey = 'system_dns_record';
 const bootRecordKey = 'boot_record';
 const sharedStateKey = 'sharedState';
 const hostCredentialKey = 'host_credential';
-const repository = 'concord-net/FlClash';
+const repository = releaseRepository;
 const maxMobileWidth = 600;
 const maxLaptopWidth = 840;
 const defaultTestUrl = 'https://www.gstatic.com/generate_204';

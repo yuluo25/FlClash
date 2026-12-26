@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'dart:ffi' show Abi;
 
+const releaseRepository = 'yuluo25/FlClash';
 const releaseFilePrefix = 'FlClash';
 
 /// The Core executable beside the app, without the platform's extension.

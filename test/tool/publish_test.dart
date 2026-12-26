@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fl_clash/common/release_asset.dart' show releaseRepository;
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
@@ -242,28 +243,52 @@ void main() {
     expect(jobs['upload']['needs'] as YamlList, containsAll(gated));
   });
 
-  test('a release is announced once its packages are out, and pruned last', () {
-    final steps = [
-      for (final step in releaseSteps()) (step as YamlMap)['name'] as String?,
-    ];
-    int at(String name) {
-      expect(steps, contains(name));
-      return steps.indexOf(name);
+  test('version tags build packages for the in-app update repository', () {
+    final jobs = workflowJobs();
+    for (final job in ['version', 'build', 'upload']) {
+      expect(
+        jobs[job]['if'],
+        allOf(
+          contains("github.repository == '$releaseRepository'"),
+          contains("github.event_name == 'push'"),
+          contains("startsWith(github.ref, 'refs/tags/v')"),
+        ),
+      );
     }
-
-    final announced = at('Post to Telegram');
-    expect(announced, greaterThan(at('Release')));
-    expect(announced, greaterThan(at('Push to Homebrew tap')));
-    expect(announced, greaterThan(at('Push to fdroid repo')));
-    expect(at('Delete superseded prereleases'), steps.length - 1);
-  });
-
-  test('the prune fails when a page of the release list does', () {
-    final prune = releaseSteps().cast<YamlMap>().singleWhere(
-      (step) => step['name'] == 'Delete superseded prereleases',
+    final notes = File('.github/release_template.md').readAsStringSync();
+    final links = RegExp(
+      r'https://github\.com/[^"]+/releases/download/TAG/',
+    ).allMatches(notes);
+    expect(links, hasLength(15));
+    expect(
+      links.map((m) => m[0]),
+      everyElement(
+        'https://github.com/$releaseRepository/releases/download/TAG/',
+      ),
     );
-
-    expect(prune['run'], contains('gh api --paginate'));
-    expect(prune['shell'], 'bash', reason: 'GitHub adds pipefail to bash');
   });
+
+  test(
+    'CI hands off checked packages for offline signing without write access',
+    () {
+      final workflow = File('.github/workflows/build.yaml').readAsStringSync();
+      expect(workflow, isNot(contains('secrets.')));
+      expect(workflow, isNot(contains('contents: write')));
+      final build = workflowJobs()['build']['steps'] as YamlList;
+      final package = build.cast<YamlMap>().singleWhere(
+        (step) => (step['run'] as String? ?? '').startsWith(
+          'dart tool/package.dart ',
+        ),
+      );
+      expect(package['env']['FLCLASH_OFFLINE_SIGNING'], '1');
+      final steps = releaseSteps().cast<YamlMap>();
+      expect(
+        steps[steps.length - 2]['run'],
+        contains('tool/package.dart check dist'),
+      );
+      expect(steps.last['uses'], startsWith('actions/upload-artifact@'));
+      expect(steps.last['with']['name'], 'release-metadata');
+      expect(steps.last['with']['path'], contains('dist/manifest.json'));
+    },
+  );
 }

@@ -17,6 +17,7 @@ val releaseStoreFile = file("keystore.jks")
 val releaseStorePassword = localProperties.getProperty("storePassword")
 val releaseKeyAlias = localProperties.getProperty("keyAlias")
 val releaseKeyPassword = localProperties.getProperty("keyPassword")
+val offlineSigning = providers.environmentVariable("FLCLASH_OFFLINE_SIGNING").orNull == "1"
 val hasReleaseSigning = releaseStoreFile.exists() &&
     releaseStorePassword != null &&
     releaseKeyAlias != null &&
@@ -66,11 +67,11 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            if (hasReleaseSigning) {
-                signingConfig = signingConfigs.getByName("release")
-            } else {
-                signingConfig = signingConfigs.getByName("debug")
-                applicationIdSuffix = ".dev"
+            applicationIdSuffix = if (offlineSigning || hasReleaseSigning) ".quality" else ".dev"
+            signingConfig = when {
+                offlineSigning -> null
+                hasReleaseSigning -> signingConfigs.getByName("release")
+                else -> signingConfigs.getByName("debug")
             }
 
             proguardFiles(

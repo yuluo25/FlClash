@@ -2,18 +2,17 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/args.dart';
+import 'package:fl_clash/common/release_asset.dart' show releaseRepository;
 
 import 'src/publish/prune.dart';
 import 'src/publish/telegram.dart';
-
-const _defaultRepository = 'concord-net/FlClash';
 
 ArgParser createPublishArgParser() {
   return ArgParser()
     ..addOption(
       'repo',
       defaultsTo:
-          Platform.environment['GITHUB_REPOSITORY'] ?? _defaultRepository,
+          Platform.environment['GITHUB_REPOSITORY'] ?? releaseRepository,
       help: 'owner/name of the repository the release is in.',
     )
     ..addFlag(

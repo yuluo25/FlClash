@@ -100,7 +100,7 @@ branch="$(git rev-parse --abbrev-ref HEAD)"
 [[ "$branch" != "HEAD" ]] || die "detached HEAD; check out a branch first"
 if [[ "$branch" != "main" ]]; then
   echo "note: releasing from '$branch', not main. CI triggers on the tag, so"
-  echo "      this publishes '$branch' while main stays behind."
+  echo "      this builds '$branch' while main stays behind."
 fi
 
 current="$(pubspec_version)"
@@ -152,11 +152,11 @@ echo "version   : $current -> $version$rewritten"
 echo "tag       : $tag"
 if [[ "$mode" != "stable" ]]; then
   echo "changelog : rendered by CI from build --unreleased; nothing committed"
-  echo "publishes : GitHub prerelease with artifacts and SHA256SUMS, Telegram link"
 else
   echo "changelog : CHANGELOG.md + changelog.json regenerated and committed"
-  echo "publishes : GitHub release with artifacts, SHA256SUMS, Homebrew cask, Telegram link"
 fi
+echo "packages  : GitHub Actions builds all targets and checks the release metadata"
+echo "signing   : sign Android locally and refresh the manifest and checksums before publishing"
 echo "push      : $([[ $do_push == 1 ]] && echo "yes, to $remote" || echo 'no (printed at the end)')"
 echo
 
@@ -241,6 +241,6 @@ if ((do_push)); then
   echo "pushed $branch and $tag to $remote"
 else
   echo
-  echo "Nothing was pushed. To publish:"
+  echo "Nothing was pushed. To start the build:"
   echo "  git push $remote $branch && git push $remote $tag"
 fi
