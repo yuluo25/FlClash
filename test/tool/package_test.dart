@@ -240,18 +240,18 @@ hooks:
 
     expect(
       names(ReleaseOs.windows, ['exe', 'zip'], arch: ReleaseArch.arm64),
-      'FlClash-0.9.4-pre.2-windows-arm64-setup.exe '
-      'FlClash-0.9.4-pre.2-windows-arm64-portable.zip',
+      'FlClashQuality-0.9.4-pre.2-windows-arm64-setup.exe '
+      'FlClashQuality-0.9.4-pre.2-windows-arm64-portable.zip',
     );
     expect(
       names(ReleaseOs.linux, ['deb', 'rpm', 'appimage']),
-      'FlClash-0.9.4-pre.2-linux-amd64.deb '
-      'FlClash-0.9.4-pre.2-linux-amd64.rpm '
-      'FlClash-0.9.4-pre.2-linux-amd64.AppImage',
+      'FlClashQuality-0.9.4-pre.2-linux-amd64.deb '
+      'FlClashQuality-0.9.4-pre.2-linux-amd64.rpm '
+      'FlClashQuality-0.9.4-pre.2-linux-amd64.AppImage',
     );
     expect(
       names(ReleaseOs.macos, ['dmg'], arch: ReleaseArch.arm64),
-      'FlClash-0.9.4-pre.2-macos-arm64.dmg',
+      'FlClashQuality-0.9.4-pre.2-macos-arm64.dmg',
     );
     expect(
       names(ReleaseOs.android, ['apk']),
@@ -309,6 +309,31 @@ hooks:
         isEmpty,
       );
     });
+  });
+
+  test('Windows installer and portable builds reject mixed output', () {
+    final bundle = Directory.systemTemp.createTempSync('quality-bundle');
+    addTearDown(() => bundle.deleteSync(recursive: true));
+    void check() => checkWindowsBundle(bundle.path, 'FlClashQuality.exe');
+    expect(check, throwsA(isA<PackageError>()));
+    for (final name in [
+      'FlClashQuality',
+      'FlClashQualityCore',
+      'FlClashQualityHelperService',
+    ]) {
+      File(p.join(bundle.path, '$name.exe')).createSync();
+    }
+    check();
+    for (final name in [
+      'FlClash',
+      'FlClashCore',
+      'FlClashHelperService',
+      'unins000',
+    ]) {
+      final stale = File(p.join(bundle.path, '$name.exe'))..createSync();
+      expect(check, throwsA(isA<PackageError>()), reason: name);
+      stale.deleteSync();
+    }
   });
 
   test('points absolute RUNPATH entries at the library directory', () {
@@ -465,7 +490,7 @@ hooks:
       expect(json['checksums'], checksums);
       expect(json['artifacts'], [
         {
-          'name': 'FlClash-0.9.4-linux-amd64.deb',
+          'name': 'FlClashQuality-0.9.4-linux-amd64.deb',
           'sha256': entry.sha256,
           'size': entry.name.length,
           'version': '0.9.4',
@@ -492,17 +517,20 @@ hooks:
       final checksums = await mergeManifests([linux, macos], out);
 
       expect(readManifest(out).map((entry) => entry.name), [
-        'FlClash-0.9.4-linux-amd64.deb',
-        'FlClash-0.9.4-macos-arm64.dmg',
+        'FlClashQuality-0.9.4-linux-amd64.deb',
+        'FlClashQuality-0.9.4-macos-arm64.dmg',
       ]);
       expect(
         File(
           p.join(out, checksums),
         ).readAsLinesSync().map((l) => l.split('  ').last),
-        ['FlClash-0.9.4-linux-amd64.deb', 'FlClash-0.9.4-macos-arm64.dmg'],
+        [
+          'FlClashQuality-0.9.4-linux-amd64.deb',
+          'FlClashQuality-0.9.4-macos-arm64.dmg',
+        ],
       );
       expect(
-        File(p.join(out, 'FlClash-0.9.4-macos-arm64.dmg')).existsSync(),
+        File(p.join(out, 'FlClashQuality-0.9.4-macos-arm64.dmg')).existsSync(),
         isTrue,
       );
     });

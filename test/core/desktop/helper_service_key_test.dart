@@ -17,6 +17,10 @@ void main() {
         line.split('=').first: line.substring(line.indexOf('=') + 1),
     };
 
+    expect(appHelperService, 'FlClashQualityHelperService');
+    expect(coreFileName, 'FlClashQualityCore');
+    expect(helperUnitName, 'flclash-quality-helper.service');
+    expect(helperSocketPath, '/run/flclash-quality/helper.sock');
     expect(names, {
       'HELPER_SERVICE_NAME': appHelperService,
       'HELPER_PORT_KEY': helperPortKey,
@@ -73,7 +77,7 @@ void main() {
           'set(core_manifest_file \\"\\\${core_set_dir}/$manifest\\")',
         ],
         'windows/packaging/exe/inno_setup.iss': [
-          '-Name FlClash,$coreFileName,$appHelperService -ErrorAction',
+          '-Name FlClashQuality,$coreFileName,$appHelperService -ErrorAction',
           "ExpandConstant('{app}\\\\$exe')",
         ],
       }.entries) {

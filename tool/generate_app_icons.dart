@@ -12,7 +12,6 @@ const _source = 'assets_source/images/icon/app.svg';
 const _res = 'android/app/src/main/res';
 const _macIcon = 'macos/Runner/AppIcon.icon';
 const _banner = '$_res/mipmap-xhdpi/ic_banner.png';
-const _wordmark = 'wordmark.png';
 const _runningGlyphs = [
   'assets_source/images/icon/glyph.svg',
   'assets_source/images/icon/status_2.svg',
@@ -25,22 +24,22 @@ const _xlink = 'http://www.w3.org/1999/xlink';
 // when given, an opacity; each light, named by the filter or mask it is drawn
 // through, takes the attributes given.
 const _darkPlate = {
-  'basecolor': [('#34303a', null), ('#26232c', null), ('#1d1b23', null)],
-  'cool': [('#4a5684', '0.15'), ('#4a5684', '0.1'), ('#4a5684', null)],
-  'warm': [('#7a4a4a', '0.2'), ('#7a4a4a', '0.13'), ('#7a4a4a', null)],
+  'basecolor': [('#273753', null), ('#18263c', null), ('#101b2b', null)],
+  'cool': [('#406abd', '0.15'), ('#406abd', '0.1'), ('#406abd', null)],
+  'warm': [('#18797b', '0.2'), ('#18797b', '0.13'), ('#18797b', null)],
 };
 const _darkLights = {
-  'glow': {'fill': '#ff6a5c', 'opacity': '0.28'},
-  'drop': {'fill': '#120204', 'opacity': '0.7'},
+  'glow': {'fill': '#26bdd3', 'opacity': '0.28'},
+  'drop': {'fill': '#040e28', 'opacity': '0.7'},
   'innerlight': {'opacity': '0.15'},
-  'toplight': {'fill': '#ffc2ae', 'opacity': '0.28'},
+  'toplight': {'fill': '#a2fbff', 'opacity': '0.28'},
 };
 
 // Phone and TV glyph heights use dp on a 108 dp canvas. The phone glyph must
 // fit inside the 66 dp safe circle. The Play Store height uses px on a 512 px canvas.
 const _bareGlyphHeightShare = 0.982;
 const _phoneGlyphDp = 45.69;
-const _safeRadiusDp = 33.0;
+const _safeRadiusDp = 32.5;
 const _glowFadeDp = 29.0;
 const _tvGlyphDp = 70.12;
 const _playGlyphPx = 336.0;
@@ -70,7 +69,6 @@ Future<void> main() async {
   final products = iconProducts(File(_source).readAsStringSync());
   final temp = await Directory.systemTemp.createTemp('app_icons_');
   try {
-    await File(_banner).copy('${temp.path}/$_wordmark');
     final out = _Output(temp);
     for (final product in products) {
       final file = File(product.path)..parent.createSync(recursive: true);
@@ -203,9 +201,12 @@ List<IconProduct> iconProducts(
       icon.document(
         320,
         180,
-        '<image xlink:href="$_wordmark" width="320" height="180"/>'
-        '<rect width="140" height="180" fill="#F5F5F5"/>'
-        '${icon.art(96, 73.5, 89.5)}',
+        '<rect width="320" height="180" fill="#F5FAFF"/>'
+        '${icon.art(94, 72, 90)}'
+        '<g font-family="sans-serif" font-weight="bold">'
+        '<text x="139" y="86" fill="#142e54" font-size="36">FlClash</text>'
+        '<text x="141" y="119" fill="#126bba" font-size="22" letter-spacing="2">QUALITY</text>'
+        '</g>',
       ),
     ),
     ..._runningGradientProducts(icon, read),
@@ -308,6 +309,24 @@ List<IconProduct> _runningGradientProducts(
   String Function(String path) read,
 ) {
   final base = icon.runningGradient;
+  final shapes = icon._shapes(
+    icon._node('mask'),
+    icon.parts.first.shapes.first.lattice.inverse,
+    const {},
+  );
+  String notification(String path) {
+    final document = XmlDocument.parse(read(path));
+    final paths = document.findAllElements('path').toList();
+    if (paths.length != shapes.length) {
+      throw StateError('Unexpected paths in $path');
+    }
+    for (final (index, element) in paths.indexed) {
+      element.setAttribute('android:pathData', shapes[index].pathData);
+    }
+    return document.toXmlString();
+  }
+
+  const small = 'android/service/src/main/res/drawable/ic.xml';
   return [
     for (final path in _runningGlyphs)
       TextProduct(
@@ -321,10 +340,11 @@ List<IconProduct> _runningGradientProducts(
           stops: base.svgStops,
         ),
       ),
+    TextProduct(small, notification(small)),
     TextProduct(
       _serviceIcon,
       _replaceGradients(
-        read(_serviceIcon),
+        notification(_serviceIcon),
         (element) => element.name.qualified == 'gradient',
         name: 'gradient',
         attributes: base.androidAttributes,

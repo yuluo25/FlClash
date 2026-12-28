@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/launch.dart';
+import 'package:fl_clash/common/previous_installation.dart';
 import 'package:fl_clash/common/tray.dart';
 import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/database/database.dart';
@@ -33,6 +34,8 @@ class Bootstrap {
 
   BootDecision _bootDecision = const BootDecision();
   Object? _resetMixedPort;
+  PreviousInstallation? _previous;
+  bool _offerImport = false;
 
   Future<ProviderContainer> init(int version) async {
     globalState.appEnv = const String.fromEnvironment(
@@ -136,6 +139,17 @@ class Bootstrap {
         );
     final profiles = await database.profilesDao.query().get();
     container.read(profilesProvider.notifier).reorder(profiles);
+    if (system.isDesktop && !developerBuild) {
+      _previous = await PreviousInstallation.find(
+        await appPath.homeDirPath,
+        windows: system.isWindows,
+        linux: system.isLinux,
+      );
+      _offerImport =
+          profiles.isEmpty &&
+          config.appSettingProps.acceptedDisclaimerVersion == 0 &&
+          !_isDisclaimerAcceptedByEnvironment;
+    }
     loadAppLocalizations(
       getLocaleForString(config.appSettingProps.locale) ??
           WidgetsBinding.instance.platformDispatcher.locale,
@@ -158,9 +172,9 @@ class Bootstrap {
   ProviderContainer get _container => globalState.container;
 
   Future<void> _initApp() async {
-    unawaited(_container.read(systemActionProvider.notifier).updateTray());
     unawaited(_container.read(updateActionProvider.notifier).settle());
-    unawaited(_container.read(updateActionProvider.notifier).checkUpdate());
+    if (!await _reserveNetwork()) return;
+    unawaited(_container.read(systemActionProvider.notifier).updateTray());
     unawaited(
       autoLaunch?.updateStatus(_container.read(appSettingProvider).autoLaunch),
     );
@@ -173,7 +187,9 @@ class Bootstrap {
     if (!await _handlerDisclaimer()) {
       return;
     }
+    await _importPreviousProfiles();
     await _showCrashRecoveryTip();
+    unawaited(_container.read(updateActionProvider.notifier).checkUpdate());
     if (_resetMixedPort case final value?) {
       dialogs.showMixedPortReset(
         value,
@@ -195,6 +211,58 @@ class Bootstrap {
     }
     await bootGuard.markRunning();
     unawaited(_container.read(locationPermissionsProvider.notifier).refresh());
+  }
+
+  Future<bool> _reserveNetwork() async {
+    final previous = _previous;
+    if (previous == null) return true;
+    final l = currentAppLocalizations;
+    while (!await previous.reserveNetwork()) {
+      await window?.show();
+      final retry = await dialogs.showMessage(
+        title: appName,
+        message: TextSpan(text: l.previousEditionBusy),
+        cancelText: l.exit,
+        confirmText: l.retry,
+        dismissible: false,
+      );
+      if (retry != true) {
+        await _container.read(systemActionProvider.notifier).handleExit(false);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<void> _importPreviousProfiles() async {
+    final previous = _previous;
+    if (!_offerImport || previous == null || !await previous.hasProfiles) {
+      return;
+    }
+    final l = currentAppLocalizations;
+    final accepted = await dialogs.showMessage(
+      title: l.importPreviousProfiles,
+      message: TextSpan(text: l.importPreviousProfilesTip),
+      confirmText: l.import,
+      cancelText: l.startFresh,
+      dismissible: false,
+    );
+    if (accepted != true) return;
+    final imported = await globalState.loadingRun<bool>(
+      () => _container
+          .read(backupActionProvider.notifier)
+          .importPrevious(previous.directory.path),
+      title: l.importPreviousProfiles,
+      tag: LoadingTag.backup_restore,
+    );
+    if (imported != null) {
+      await dialogs.showAlert(
+        title: l.importPreviousProfiles,
+        message: TextSpan(
+          text: imported ? l.restoreSuccess : l.noPreviousProfiles,
+        ),
+      );
+    }
   }
 
   Future<void> _showCrashRecoveryTip() async {

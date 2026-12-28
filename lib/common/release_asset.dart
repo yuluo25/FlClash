@@ -3,10 +3,11 @@ import 'dart:convert';
 import 'dart:ffi' show Abi;
 
 const releaseRepository = 'yuluo25/FlClash';
-const releaseFilePrefix = 'FlClash';
+const releaseFilePrefix = 'FlClashQuality';
+const _legacyPrefix = 'FlClash';
 
 /// The Core executable beside the app, without the platform's extension.
-const coreFileName = 'FlClashCore';
+const coreFileName = 'FlClashQualityCore';
 
 enum ReleaseOs { windows, macos, linux, android }
 
@@ -50,7 +51,7 @@ String releaseAssetName({
   required String extension,
 }) {
   final parts = [
-    releaseFilePrefix,
+    os == ReleaseOs.android ? _legacyPrefix : releaseFilePrefix,
     _checkedVersion(version),
     os.name,
     arch.name,
@@ -60,7 +61,7 @@ String releaseAssetName({
 }
 
 String releaseChecksumsName(String version) {
-  return '$releaseFilePrefix-${_checkedVersion(version)}-SHA256SUMS';
+  return '$_legacyPrefix-${_checkedVersion(version)}-SHA256SUMS';
 }
 
 typedef SelfUpdateAsset = ({

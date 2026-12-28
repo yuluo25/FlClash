@@ -107,8 +107,8 @@ void main() {
     final bar = glyph.reliefs.singleWhere(
       (relief) => relief.path == '${glyph.base.path.split('Z').first}Z',
     );
-    expect(glyph.svg(bar.number('startX')), closeTo(111.09, .02));
-    expect(glyph.svg(bar.number('startY')), closeTo(63.87, .02));
+    expect(glyph.svg(bar.number('startX')), closeTo(151.43, .02));
+    expect(glyph.svg(bar.number('startY')), closeTo(115.51, .02));
   });
 
   test('reordering the parts of #body keeps each relief on its part', () {
@@ -142,7 +142,7 @@ void main() {
     );
     expect(glyph.svg(glyph.base.number('startX')), closeTo(133.93, .02));
     expect(glyph.svg(glyph.base.number('endY')), closeTo(246.11, .02));
-    expect(glyph.base.gradient, contains('android:color="#FFFFFEFD"'));
+    expect(glyph.base.gradient, contains('android:color="#FFFBFEFF"'));
   });
 
   test('the reliefs take the scale of their own group', () {
@@ -159,8 +159,8 @@ void main() {
       expect(glyph.radius(relief), closeTo(23.16 * .74, .02));
     }
     final bar = glyph.reliefs.first;
-    expect(glyph.svg(bar.number('startX')), closeTo(111.32, .02));
-    expect(glyph.svg(bar.number('endY')), closeTo(95.04, .02));
+    expect(glyph.svg(bar.number('startX')), closeTo(150.60, .02));
+    expect(glyph.svg(bar.number('endY')), closeTo(123.92, .02));
   });
 }
 

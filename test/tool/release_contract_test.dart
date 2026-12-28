@@ -67,18 +67,18 @@ void main() {
       'FlClash-0.9.5-android-arm64.apk',
       'FlClash-0.9.5-android-armv7.apk',
       'FlClash-0.9.5-android-amd64.apk',
-      'FlClash-0.9.5-windows-amd64-setup.exe',
-      'FlClash-0.9.5-windows-arm64-setup.exe',
-      'FlClash-0.9.5-windows-amd64-portable.zip',
-      'FlClash-0.9.5-windows-arm64-portable.zip',
-      'FlClash-0.9.5-macos-arm64.dmg',
-      'FlClash-0.9.5-macos-amd64.dmg',
-      'FlClash-0.9.5-linux-amd64.deb',
-      'FlClash-0.9.5-linux-arm64.deb',
-      'FlClash-0.9.5-linux-amd64.rpm',
-      'FlClash-0.9.5-linux-arm64.rpm',
-      'FlClash-0.9.5-linux-amd64.AppImage',
-      'FlClash-0.9.5-linux-arm64.AppImage',
+      'FlClashQuality-0.9.5-windows-amd64-setup.exe',
+      'FlClashQuality-0.9.5-windows-arm64-setup.exe',
+      'FlClashQuality-0.9.5-windows-amd64-portable.zip',
+      'FlClashQuality-0.9.5-windows-arm64-portable.zip',
+      'FlClashQuality-0.9.5-macos-arm64.dmg',
+      'FlClashQuality-0.9.5-macos-amd64.dmg',
+      'FlClashQuality-0.9.5-linux-amd64.deb',
+      'FlClashQuality-0.9.5-linux-arm64.deb',
+      'FlClashQuality-0.9.5-linux-amd64.rpm',
+      'FlClashQuality-0.9.5-linux-arm64.rpm',
+      'FlClashQuality-0.9.5-linux-amd64.AppImage',
+      'FlClashQuality-0.9.5-linux-arm64.AppImage',
       'FlClash-0.9.5-SHA256SUMS',
     ]);
   });
@@ -91,19 +91,19 @@ void main() {
     expect(
       names,
       containsAll([
-        'FlClash-0.9.5-windows-arm64-setup.exe',
-        'FlClash-0.9.5-windows-arm64-portable.zip',
-        'FlClash-0.9.5-linux-arm64.AppImage',
-        'FlClash-0.9.5-linux-arm64.deb',
-        'FlClash-0.9.5-linux-arm64.rpm',
+        'FlClashQuality-0.9.5-windows-arm64-setup.exe',
+        'FlClashQuality-0.9.5-windows-arm64-portable.zip',
+        'FlClashQuality-0.9.5-linux-arm64.AppImage',
+        'FlClashQuality-0.9.5-linux-arm64.deb',
+        'FlClashQuality-0.9.5-linux-arm64.rpm',
       ]),
     );
   });
 
   test('reads both disk images of the Homebrew cask', () {
     expect(homebrewAssetNames(_read(homebrewCaskTemplate), _version), [
-      'FlClash-0.9.5-macos-arm64.dmg',
-      'FlClash-0.9.5-macos-amd64.dmg',
+      'FlClashQuality-0.9.5-macos-arm64.dmg',
+      'FlClashQuality-0.9.5-macos-amd64.dmg',
     ]);
   });
 
@@ -114,10 +114,10 @@ void main() {
         'FlClash-0.9.5-android-arm64.apk',
         'FlClash-0.9.5-android-armv7.apk',
         'FlClash-0.9.5-android-amd64.apk',
-        'FlClash-0.9.5-windows-amd64-setup.exe',
-        'FlClash-0.9.5-windows-arm64-setup.exe',
-        'FlClash-0.9.5-macos-arm64.dmg',
-        'FlClash-0.9.5-macos-amd64.dmg',
+        'FlClashQuality-0.9.5-windows-amd64-setup.exe',
+        'FlClashQuality-0.9.5-windows-arm64-setup.exe',
+        'FlClashQuality-0.9.5-macos-arm64.dmg',
+        'FlClashQuality-0.9.5-macos-amd64.dmg',
       ]),
     );
   });
@@ -132,7 +132,9 @@ void main() {
     );
     expect(
       () => homebrewAssetNames(
-        _read(homebrewCaskTemplate).replaceFirst('FlClash-', 'FlClash-LINE-'),
+        _read(
+          homebrewCaskTemplate,
+        ).replaceFirst('FlClashQuality-', 'FlClashQuality-LINE-'),
         _version,
       ),
       throwsA(isA<PackageError>()),
@@ -154,10 +156,11 @@ void main() {
     test('names each reader of a missing file', () async {
       await _writeRelease(temp.path);
       File(
-        p.join(temp.path, 'FlClash-0.9.5-windows-arm64-setup.exe'),
+        p.join(temp.path, 'FlClashQuality-0.9.5-windows-arm64-setup.exe'),
       ).deleteSync();
 
-      const missing = 'FlClash-0.9.5-windows-arm64-setup.exe, which is missing';
+      const missing =
+          'FlClashQuality-0.9.5-windows-arm64-setup.exe, which is missing';
       expect(releaseContractFailures(Directory.current.path, temp.path), [
         '$siteScript looks for $missing',
         '$releaseNotesTemplate looks for $missing',

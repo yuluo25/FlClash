@@ -25,10 +25,10 @@
     </radialGradient>
     <g id="shape">
       <g stroke-width="46.32" stroke-linecap="round">
-        <line x1="59.68" y1="100.95" x2="180.02" y2="31.47"/>
-        <line x1="90.56" y1="154.43" x2="150.74" y2="119.69"/>
+        <line x1="161.82" y1="207.92" x2="205.82" y2="31.47"/>
+        <line x1="97.82" y1="207.92" x2="119.82" y2="119.69"/>
       </g>
-      <circle cx="121.44" cy="207.92" r="23.16" stroke="none"/>
+      <circle cx="33.82" cy="207.92" r="23.16" stroke="none"/>
     </g>
   </defs>
   <use xlink:href="#shape" fill="url(#fill)" stroke="url(#fill)"/>

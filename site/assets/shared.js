@@ -1,7 +1,7 @@
 globalThis.FlClashSite = (() => {
   'use strict';
 
-  const REPO = 'https://github.com/concord-net/FlClash';
+  const REPO = 'https://github.com/yuluo25/FlClash';
   const FIRST_PAGE = 3;
   // Entries a group shows before the release is opened.
   const GROUP_LIMIT = 5;
@@ -16,9 +16,9 @@ globalThis.FlClashSite = (() => {
 
   const STRINGS = {
     en: {
-      pageTitle: 'FlClash – Clash proxy client for Android, Windows, macOS and Linux',
+      pageTitle: 'FlClash Quality – Clash proxy client for Android, Windows, macOS and Linux',
       pageDescription:
-        'FlClash is a free, open-source Clash proxy client for Android, Windows, macOS and Linux, built on the Concord core, with rule routing, TUN mode and subscription import. No ads.',
+        'FlClash Quality is a free, open-source Clash proxy client for Android, Windows, macOS and Linux, built on the Concord core, with rule routing, TUN mode and subscription import. No ads.',
       skip: 'Skip to downloads',
       langGroup: 'Language',
       railLabel: 'Sections',
@@ -180,7 +180,7 @@ globalThis.FlClashSite = (() => {
       uiStreaming: 'Streaming',
       uiProxy: 'Proxy',
 
-      dlTitle: 'Download',
+      dlTitle: 'Download FlClash Quality',
       dlMeta: (d) => `Released ${d}`,
       dlLead: 'The build for this device is already selected. Each file says which devices it is for.',
       dlAll: 'All releases on GitHub',
@@ -201,19 +201,14 @@ globalThis.FlClashSite = (() => {
       winSetup: 'Installer',
       noteWinSetup: 'Adds a Start menu entry and an uninstaller',
       winPortable: 'Portable',
-      noteWinPortable: 'Unzip and run, nothing to install',
+      noteWinPortable: 'Extract into a new folder and run FlClashQuality.exe',
       noteMacArm: 'Macs with an M-series chip',
       noteMacIntel: 'Macs with an Intel processor',
       noteDeb: '.deb package for Debian, Ubuntu and their derivatives',
       noteRpm: '.rpm package for Fedora, openSUSE and their derivatives',
       noteAppImage: 'Runs on most distributions without installing',
-      tipFdroidTitle: 'F-Droid',
-      tipFdroid: 'Add the FlClash repository to your F-Droid client to get updates there.',
-      tipFdroidLink: 'Open the F-Droid repository',
       tipIntentTitle: 'Automation',
       tipIntent: 'Other apps can start, stop or toggle the proxy with these intent actions.',
-      tipBrewTitle: 'Homebrew',
-      tipBrew: 'Install from the terminal, and upgrade with brew later.',
       tipTrayTitle: 'Tray icon',
       tipTray:
         'The tray icon is a StatusNotifierItem. KDE Plasma, XFCE and most panels show it as is; GNOME needs the AppIndicator and KStatusNotifierItem Support extension.',
@@ -246,9 +241,9 @@ globalThis.FlClashSite = (() => {
       stars: (n) => `${n} stars on GitHub`,
     },
     zh: {
-      pageTitle: 'FlClash – 基于 Concord 内核的多平台代理客户端，支持 Android、Windows、macOS、Linux',
+      pageTitle: 'FlClash Quality – 基于 Concord 内核的多平台代理客户端，支持 Android、Windows、macOS、Linux',
       pageDescription:
-        'FlClash 是免费开源的 Clash 代理客户端，基于 Concord 内核，支持 Android、Windows、macOS 与 Linux，提供规则分流、TUN 模式与订阅导入，没有广告。',
+        'FlClash Quality 是免费开源的 Clash 代理客户端，基于 Concord 内核，支持 Android、Windows、macOS 与 Linux，提供规则分流、TUN 模式与订阅导入，没有广告。',
       skip: '跳到下载',
       langGroup: '语言',
       railLabel: '章节',
@@ -410,7 +405,7 @@ globalThis.FlClashSite = (() => {
       uiStreaming: '流媒体',
       uiProxy: '节点选择',
 
-      dlTitle: '下载',
+      dlTitle: '下载 FlClash Quality',
       dlMeta: (d) => `${d}发布`,
       dlLead: '已为当前设备选好安装包，每个文件都注明了适用的设备。',
       dlAll: '在 GitHub 查看全部版本',
@@ -431,19 +426,14 @@ globalThis.FlClashSite = (() => {
       winSetup: '安装版',
       noteWinSetup: '添加开始菜单入口与卸载程序',
       winPortable: '便携版',
-      noteWinPortable: '解压即用，无需安装',
+      noteWinPortable: '解压到新文件夹，运行 FlClashQuality.exe',
       noteMacArm: '搭载 M 系列芯片的 Mac',
       noteMacIntel: '搭载 Intel 处理器的 Mac',
       noteDeb: '.deb 安装包，也适用于其衍生版',
       noteRpm: '.rpm 安装包，也适用于其衍生版',
       noteAppImage: '适用于多数发行版，无需安装',
-      tipFdroidTitle: 'F-Droid',
-      tipFdroid: '在 F-Droid 客户端中添加 FlClash 仓库，即可在那里接收更新。',
-      tipFdroidLink: '打开 F-Droid 仓库',
       tipIntentTitle: '自动化',
       tipIntent: '其他应用可以通过以下 Intent Action 启动、停止或切换代理。',
-      tipBrewTitle: 'Homebrew',
-      tipBrew: '在终端中安装，之后用 brew 升级。',
       tipTrayTitle: '托盘图标',
       tipTray: '托盘图标是 StatusNotifierItem。KDE Plasma、XFCE 和多数面板直接显示；GNOME 需要安装 AppIndicator and KStatusNotifierItem Support 扩展。',
 

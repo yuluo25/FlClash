@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 void main() {
-  for (final name in ['clash', 'fl_clash']) {
+  for (final name in ['clash', 'fl_clash', 'FlClash Quality']) {
     test('the User-Agent leads with FlClash on a build named $name', () {
       final info = PackageInfo(
         appName: name,

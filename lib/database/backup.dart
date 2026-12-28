@@ -5,9 +5,11 @@ import 'package:archive/archive_io.dart';
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/mitm_module_file.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
+import 'package:sqlite3/sqlite3.dart' as sql;
 
 import 'database.dart';
 import 'migration.dart';
@@ -197,7 +199,21 @@ Future<MigrationData> readBackupArchive({
   if (!await databaseFile.exists()) {
     return MigrationData(configMap: configMap);
   }
-  final schemaVersion = await _readSchemaVersion(databaseFile);
+  return MigrationData(
+    configMap: configMap,
+    snapshot: await _readSnapshot(
+      databaseFile,
+      includeIconSets: includeIconSets,
+    ),
+  );
+}
+
+Future<DatabaseSnapshot> _readSnapshot(
+  File databaseFile, {
+  required bool includeIconSets,
+  int? version,
+}) async {
+  final schemaVersion = version ?? await _readSchemaVersion(databaseFile);
   if (schemaVersion < 1) {
     throw const BackupException(BackupFailure.invalid);
   }
@@ -221,15 +237,86 @@ Future<MigrationData> readBackupArchive({
     if (schemaVersion > database.schemaVersion) {
       throw const BackupException(BackupFailure.newerVersion);
     }
-    return MigrationData(
-      configMap: configMap,
-      snapshot: await database.transaction(
-        () => database.readSnapshot(includeIconSets: readIcons),
-      ),
+    return await database.transaction(
+      () => database.readSnapshot(includeIconSets: readIcons),
     );
   } finally {
     await database.close();
   }
+}
+
+Future<DatabaseSnapshot> stagePreviousProfiles(
+  ({String source, String staging}) request,
+) async {
+  const invalid = BackupException(BackupFailure.invalid);
+  var bytes = 0;
+  var entries = 0;
+  Future<void> copy(String name, {bool optional = false}) async {
+    final parts = name.split('/');
+    if (parts.any(
+      (part) =>
+          part.isEmpty ||
+          part == '.' ||
+          part == '..' ||
+          part.contains(r'\') ||
+          part.contains(':'),
+    )) {
+      throw invalid;
+    }
+    var path = request.source;
+    for (final part in parts) {
+      if (await FileSystemEntity.type(path, followLinks: false) !=
+          FileSystemEntityType.directory) {
+        throw invalid;
+      }
+      path = join(path, part);
+    }
+    final type = await FileSystemEntity.type(path, followLinks: false);
+    if (optional && type == FileSystemEntityType.notFound) return;
+    if (type != FileSystemEntityType.file) throw invalid;
+    final file = File(path);
+    bytes += await file.length();
+    _checkBackupLimits(entries: ++entries, bytes: bytes);
+    final target = BackupEntries.resolve(request.staging, name);
+    await Directory(dirname(target)).create(recursive: true);
+    await file.copy(target);
+  }
+
+  await copy(backupDatabaseName);
+  await copy('$backupDatabaseName-wal', optional: true);
+  await copy('$backupDatabaseName-journal', optional: true);
+  final file = File(join(request.staging, backupDatabaseName));
+  // The newest schema version can still be in the WAL after a crash.
+  final db = sql.sqlite3.open(file.path, mode: sql.OpenMode.readWrite);
+  final int version;
+  try {
+    version = db.userVersion;
+  } finally {
+    db.close();
+  }
+  final snapshot = await _readSnapshot(
+    file,
+    includeIconSets: false,
+    version: version,
+  );
+  if (!snapshot.complete) throw invalid;
+  final profiles = snapshot.profiles;
+  if (profiles.isEmpty) return const DatabaseSnapshot(complete: true);
+  for (final profile in profiles) {
+    if (profile.type != ProfileType.custom) {
+      await copy(BackupEntries.profile(profile.id));
+    }
+  }
+  for (final script in snapshot.scripts) {
+    await copy(BackupEntries.script(script.id));
+  }
+  for (final provider in snapshot.clashProviders) {
+    if (!provider.isRemote) await copy(BackupEntries.provider(provider));
+  }
+  return snapshot.copyWith(
+    profiles: [for (final p in profiles) p.copyWith(trustInbounds: false)],
+    mitmModules: const [],
+  );
 }
 
 Future<void> _extract(String archivePath, String stagingDirPath) async {

@@ -5,7 +5,8 @@ import 'package:native/native.dart' as native;
 import 'constant.dart';
 import 'print.dart';
 
-const protocolSchemes = ['clash', 'clashmeta', 'flclash'];
+const protocolSchemes = ['flclash-quality'];
+const acceptedSchemes = ['clash', 'clashmeta', 'flclash', ...protocolSchemes];
 
 /// A user-level desktop entry that claims the schemes for the running binary,
 /// so an AppImage or a development build is reachable without a packaged

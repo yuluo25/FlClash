@@ -39,6 +39,35 @@ class BackupAction extends _$BackupAction {
     });
   }
 
+  Future<bool> importPrevious(String source) {
+    return _withWorkDir((workDir) async {
+      final staging = join(workDir, 'staging');
+      final DatabaseSnapshot snapshot;
+      try {
+        snapshot = await compute(stagePreviousProfiles, (
+          source: source,
+          staging: staging,
+        ));
+      } on BackupException catch (e) {
+        throw _backupError(e);
+      }
+      if (snapshot.profiles.isEmpty ||
+          (await database.profilesDao.query().get()).isNotEmpty) {
+        return false;
+      }
+      final putBack = await _copyStagedFiles(snapshot, staging);
+      try {
+        await database.restore(snapshot);
+      } catch (_) {
+        await putBack();
+        rethrow;
+      }
+      final profiles = await database.profilesDao.query().get();
+      if (ref.mounted) ref.read(profilesProvider.notifier).reorder(profiles);
+      return true;
+    });
+  }
+
   Future<bool> _withWorkDir(Future<bool> Function(String workDir) run) async {
     final workDir = Directory(join(await appPath.tempPath, 'backup$uniqueId'));
     await workDir.create(recursive: true);

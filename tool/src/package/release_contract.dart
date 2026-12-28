@@ -16,8 +16,10 @@ typedef ReleaseLookup = ({String reader, String name});
 const _desktopArches = ['amd64', 'arm64'];
 
 List<String> siteAssetNames(String script, String version) {
-  const naming = r'`FlClash-${release.version}-${id}`';
-  if (!script.contains(naming)) {
+  const prefix =
+      "const prefix = id.startsWith('android-') || id === 'SHA256SUMS' ? 'FlClash' : 'FlClashQuality';";
+  const naming = r'`${prefix}-${release.version}-${id}`';
+  if (!script.contains(prefix) || !script.contains(naming)) {
     throw const PackageError(
       '$siteScript no longer builds names as $naming; '
       'teach tool/src/package/release_contract.dart its new form',
@@ -36,7 +38,10 @@ List<String> siteAssetNames(String script, String version) {
   return [
     for (final id in ids)
       for (final expanded in _expandArch(id, r'${goArch(arch)}'))
-        'FlClash-$version-$expanded',
+        if (expanded.startsWith('android-') || expanded == 'SHA256SUMS')
+          'FlClash-$version-$expanded'
+        else
+          'FlClashQuality-$version-$expanded',
   ];
 }
 

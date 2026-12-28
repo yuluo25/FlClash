@@ -1,19 +1,18 @@
 <div align="center">
 
-<img src="assets/images/icon.png" alt="FlClash" width="88">
+<img src="assets/images/icon.png" alt="FlClash Quality" width="88">
 
-# FlClash
+# FlClash Quality
 
-基于 Concord 内核的多平台代理客户端，简单易用，开源无广告。
+**FlClash Quality** 是基于 [FlClash](https://github.com/concord-net/FlClash) 的独立构建，增加了线路质量检测。
 
 [English](README.md) · **简体中文**
 
-[![Release](https://img.shields.io/github/v/release/concord-net/FlClash?style=flat-square&label=release)](https://github.com/concord-net/FlClash/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/concord-net/FlClash/total?style=flat-square&logo=github)](https://github.com/concord-net/FlClash/releases)
-[![License](https://img.shields.io/github/license/concord-net/FlClash?style=flat-square)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-channel-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/FlClash)
+[![Release](https://img.shields.io/github/v/release/yuluo25/FlClash?include_prereleases&style=flat-square&label=release)](https://github.com/yuluo25/FlClash/releases)
+[![Downloads](https://img.shields.io/github/downloads/yuluo25/FlClash/total?style=flat-square&logo=github)](https://github.com/yuluo25/FlClash/releases)
+[![License](https://img.shields.io/github/license/yuluo25/FlClash?style=flat-square)](LICENSE)
 
-[官网](https://concord-net.github.io/FlClash/zh) · [下载](#下载) · [更新日志](CHANGELOG.md) · [从源码构建](#从源码构建)
+[下载](#下载) · [更新日志](CHANGELOG.md) · [从源码构建](#从源码构建)
 
 </div>
 
@@ -37,32 +36,31 @@
 
 ## 下载
 
-从 [GitHub Releases](https://github.com/concord-net/FlClash/releases/latest) 获取最新版本，或打开
-[官网](https://concord-net.github.io/FlClash/zh#download)，它会自动为你的设备选好安装包。
+从 [GitHub Releases](https://github.com/yuluo25/FlClash/releases) 下载 FlClash Quality。
 
 | 平台 | 安装包 | 说明 |
 | --- | --- | --- |
-| Android | `arm64`（arm64-v8a）、`armv7`（armeabi-v7a）、`amd64`（x86_64）三种 APK | 绝大多数手机选 `arm64`。也可以通过下方的 F-Droid 仓库安装。 |
+| Android | `arm64`（arm64-v8a）、`armv7`（armeabi-v7a）、`amd64`（x86_64）三种 APK | 绝大多数手机选 `arm64`。 |
 | Windows 10 及以上 | 安装版（`.exe`）或便携版（`.zip`），分 x64 与 ARM64 | 骁龙等 ARM 架构笔记本选 ARM64。 |
-| macOS 12 及以上 | Apple Silicon 与 Intel 两种 DMG | 也可以通过 Homebrew 安装。 |
+| macOS 12 及以上 | Apple Silicon 与 Intel 两种 DMG | 打开 FlClash Quality.app。 |
 | Linux | `.deb`、`.rpm` 和 AppImage，分 x64 与 ARM64 | 托盘依赖见下方说明。 |
 
 <p>
-  <a href="https://chen08209.github.io/FlClash-fdroid-repo/repo?fingerprint=789D6D32668712EF7672F9E58DEEB15FBD6DCEEC5AE7A4371EA72F2AAE8A12FD"><img alt="Get it on F-Droid" src="snapshots/get-it-on-fdroid.svg" height="56"></a>
-  <a href="https://github.com/concord-net/FlClash/releases/latest"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" height="56"></a>
+  <a href="https://github.com/yuluo25/FlClash/releases"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" height="56"></a>
 </p>
 
-**Homebrew**
+**从原版或旧预览版切换**
 
-```bash
-brew tap chen08209/tap
-brew install --cask flclash
-```
+请先从托盘退出旧版。Windows 安装版请选择独立目录，便携版请解压到新文件夹，再打开 `FlClashQuality.exe`。两个 Windows 版本共用 Quality 自己的设置。macOS 打开 `FlClash Quality.app`，Linux 包名和命令都是 `flclash-quality`。
+
+首次启动时，如果检测到原版和旧预览版共用的数据目录，可以选择复制订阅、配置、规则和脚本。请只导入可信内容。原文件保留，系统代理、TUN、开机自启、历史和证书不随之导入。跳过后仍可从旧版导出本地备份，在 Quality 的“备份与恢复”里选择“仅恢复配置文件”。
+
+两个桌面客户端请分开运行。Quality 检测到旧版占用数据目录时，会提示完全退出旧版后重试。旧更新器如果跳转到发布页，请手动下载对应的 Quality 安装包。Android 沿用独立包名 `com.follow.clash.quality` 和原有的 Quality 签名。
 
 **macOS 首次打开**
 
 应用未经 Apple 公证，macOS 第一次会拒绝打开。拖进“应用程序”后运行
-`xattr -dr com.apple.quarantine /Applications/FlClash*.app`，或在“系统设置 > 隐私与安全性”里点“仍要打开”。之后的更新在应用内直接安装。
+`xattr -dr com.apple.quarantine "/Applications/FlClash Quality.app"`，或在“系统设置 > 隐私与安全性”里点“仍要打开”。之后的更新在应用内直接安装。
 
 **Linux 托盘图标**
 
@@ -70,29 +68,29 @@ brew install --cask flclash
 
 **无人值守的桌面环境**
 
-FlClash 要在免责声明被接受后才会启动核心。在容器等无人点击的环境里，可在应用的环境变量中设置
+FlClash Quality 要在免责声明被接受后才会启动核心。在容器等无人点击的环境里，可在应用的环境变量中设置
 `FLCLASH_ACCEPT_DISCLAIMER=1`，首次启动时即视为接受。
 
 ## 使用
 
-**通过链接导入配置。** 打开下面格式的链接，即可把订阅导入 FlClash。`clashmeta://` 和 `flclash://` 开头的链接同样可用。
+**通过链接导入配置。** 使用 `flclash-quality://` 链接可直接打开 Quality。桌面端保留原有链接的系统关联，应用内仍能识别 `clash://`、`clashmeta://` 和 `flclash://` 链接。
 
 ```text
-clash://install-config?url=<经过 URL 编码的订阅链接>
+flclash-quality://install-config?url=<经过 URL 编码的订阅链接>
 ```
 
 **Android 自动化。** Tasker、MacroDroid 等应用可以用下面的 Action 启动 Activity，从而启动、停止或切换代理：
 
 ```text
-com.follow.clash.action.START
-com.follow.clash.action.STOP
-com.follow.clash.action.TOGGLE
+com.follow.clash.quality.action.START
+com.follow.clash.quality.action.STOP
+com.follow.clash.quality.action.TOGGLE
 ```
 
 在电脑上也可以通过 adb 触发：
 
 ```bash
-adb shell am start -a com.follow.clash.action.TOGGLE
+adb shell am start -a com.follow.clash.quality.action.TOGGLE
 ```
 
 ## 从源码构建
@@ -101,7 +99,7 @@ adb shell am start -a com.follow.clash.action.TOGGLE
 以及通过 rustup 安装的 [Rust](https://rustup.rs/)。桌面端需要在对应系统上构建，Android 在任意系统上都能构建。
 
 ```bash
-git clone --recursive https://github.com/concord-net/FlClash.git
+git clone --recursive https://github.com/yuluo25/FlClash.git
 cd FlClash
 flutter pub get
 dart run tool/package.dart android   # 或 windows、macos、linux
@@ -120,16 +118,15 @@ dart run tool/package.dart android   # 或 windows、macos、linux
 
 ## 支持
 
-给仓库点一个 Star 是支持项目最简单的方式。问题讨论和更新通知请关注 [Telegram 频道](https://t.me/FlClash)，
-Bug 与功能建议请提交到 [GitHub Issues](https://github.com/concord-net/FlClash/issues)。
+FlClash Quality 的问题和功能建议请提交到 [GitHub Issues](https://github.com/yuluo25/FlClash/issues)。
 
-<a href="https://star-history.com/#concord-net/FlClash&Date">
+<a href="https://star-history.com/#yuluo25/FlClash&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=concord-net/FlClash&type=Date&theme=dark">
-    <img alt="Star history" src="https://api.star-history.com/svg?repos=concord-net/FlClash&type=Date" width="640">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=yuluo25/FlClash&type=Date&theme=dark">
+    <img alt="Star history" src="https://api.star-history.com/svg?repos=yuluo25/FlClash&type=Date" width="640">
   </picture>
 </a>
 
 ## 许可证
 
-FlClash 以 [GPL-3.0 协议](LICENSE)发布。
+FlClash Quality 以 [GPL-3.0 协议](LICENSE)发布。

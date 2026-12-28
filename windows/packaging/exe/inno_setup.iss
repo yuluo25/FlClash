@@ -22,6 +22,9 @@ ArchitecturesInstallIn64BitMode={{ARCH}}
 const
   SYNCHRONIZE = $00100000;
 
+var
+  StoppedQuality: Boolean;
+
 function OpenProcess(dwDesiredAccess: DWORD; bInheritHandle: BOOL; dwProcessId: DWORD): THandle;
   external 'OpenProcess@kernel32.dll stdcall';
 function WaitForSingleObject(hHandle: THandle; dwMilliseconds: DWORD): DWORD;
@@ -55,7 +58,7 @@ begin
   end;
 end;
 
-// Another FlClash installation ships processes of the same names, so a name
+// Another Quality installation ships processes of the same names, so a name
 // alone would also end that installation's.
 procedure KillProcesses;
 var
@@ -64,10 +67,11 @@ var
 begin
   AppDir := AddBackslash(ExpandConstant('{app}'));
   StringChangeEx(AppDir, '''', '''''', True);
-  Exec('powershell.exe',
-    '-NoProfile -NonInteractive -Command "Get-Process -Name FlClash,FlClashCore,FlClashHelperService -ErrorAction SilentlyContinue | ' +
-    'Where-Object { $_.Path -and $_.Path.StartsWith(''' + AppDir + ''', [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force"',
-    '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  StoppedQuality := Exec('powershell.exe',
+    '-NoProfile -NonInteractive -Command "$owned = Get-Process -Name FlClashQuality,FlClashQualityCore,FlClashQualityHelperService -ErrorAction SilentlyContinue | ' +
+    'Where-Object { $_.Path -and $_.Path.StartsWith(''' + AppDir + ''', [StringComparison]::OrdinalIgnoreCase) }; ' +
+    'if (-not $owned) { exit 1 }; $owned | Stop-Process -Force -ErrorAction Stop"',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
 end;
 
 procedure UnregisterHelperService;
@@ -75,7 +79,7 @@ var
   HelperPath: String;
   ResultCode: Integer;
 begin
-  HelperPath := ExpandConstant('{app}\\FlClashHelperService.exe');
+  HelperPath := ExpandConstant('{app}\\FlClashQualityHelperService.exe');
   if FileExists(HelperPath) then
   begin
     Exec(HelperPath, 'uninstall', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
@@ -87,6 +91,8 @@ var
   AppPath: String;
   ResultCode: Integer;
 begin
+  if not StoppedQuality then
+    Exit;
   AppPath := ExpandConstant('{app}\\{{EXECUTABLE_NAME}}');
   if FileExists(AppPath) then
   begin
@@ -106,7 +112,7 @@ end;
 // protocolSchemes, both in lib/common.
 function ProtocolSchemes: TArrayOfString;
 begin
-  Result := ['clash', 'clashmeta', 'flclash'];
+  Result := ['flclash-quality'];
 end;
 
 // Formats match run_value and url_command in plugins/native; the app rewrites
@@ -158,6 +164,12 @@ end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+  if FileExists(ExpandConstant('{app}\FlClash.exe')) or
+     FileExists(ExpandConstant('{app}\FlClashCore.exe')) then
+  begin
+    Result := CustomMessage('SeparateDirectory');
+    Exit;
+  end;
   WaitForUpdatingApp;
   UnregisterHelperService;
   KillProcesses;
@@ -185,10 +197,8 @@ end;
 // windows/runner/Runner.rc.
 procedure RemoveUserData;
 begin
-  DelTree(ExpandConstant('{userappdata}\com.follow\clash'), True, True, True);
-  DelTree(ExpandConstant('{localappdata}\com.follow\clash'), True, True, True);
-  RemoveDir(ExpandConstant('{userappdata}\com.follow'));
-  RemoveDir(ExpandConstant('{localappdata}\com.follow'));
+  DelTree(ExpandConstant('{userappdata}\com.follow\FlClash Quality'), True, True, True);
+  DelTree(ExpandConstant('{localappdata}\com.follow\FlClash Quality'), True, True, True);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -208,7 +218,8 @@ Name: "chineseSimplified"; MessagesFile: "{{CHINESE_SIMPLIFIED_MESSAGES}}"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
-english.RemoveUserData=Also delete your profiles and settings?
+english.RemoveUserData=Also delete your FlClash Quality profiles and settings?
+english.SeparateDirectory=FlClash already uses this folder. Choose a separate folder for FlClash Quality.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

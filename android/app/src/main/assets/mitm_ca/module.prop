@@ -1,6 +1,6 @@
-id=flclash_mitm_ca
-name=FlClash MITM CA
+id=flclash_quality_mitm_ca
+name=FlClash Quality MITM CA
 version=1
 versionCode=1
-author=FlClash
-description=Adds FlClash's MITM certificate to the system's trusted CAs.
+author=FlClash Quality
+description=Adds FlClash Quality's MITM certificate to the system's trusted CAs.

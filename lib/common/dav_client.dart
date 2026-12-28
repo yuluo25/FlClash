@@ -37,7 +37,7 @@ class DAVClient {
     }
   }
 
-  String get root => '/$appName';
+  String get root => '/$appProduct';
 
   String get backupFile => '$root/$fileName';
 
@@ -47,8 +47,13 @@ class DAVClient {
   }
 
   Future<void> download(String localPath) async {
-    final bytes = await _transport.get(backupFile);
-    await io.File(localPath).safeWriteAsBytes(bytes);
+    final file = io.File(localPath);
+    try {
+      await file.safeWriteAsBytes(await _transport.get(backupFile));
+    } on DAVException catch (error) {
+      if (error.statusCode != 404) rethrow;
+      await file.safeWriteAsBytes(await _transport.get('/FlClash/$fileName'));
+    }
   }
 }
 

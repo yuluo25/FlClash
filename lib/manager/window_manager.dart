@@ -491,6 +491,7 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
     final backdropOpacity = ref.watch(isMobileViewProvider)
         ? null
         : ref.watch(windowBlurProvider);
+    final title = appTitle(developerBuild: ref.watch(isDeveloperBuildProvider));
     return WindowHeaderBar(
       height: kHeaderHeight,
       backdropOpacity: backdropOpacity,
@@ -498,9 +499,7 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
       onActionsWidthChanged: desktopWindow.setCaptionButtonsWidth,
       // `native` answers title-bar double clicks on macOS by the system setting.
       onDoubleTap: system.isMacOS ? null : caption.toggleMaximized,
-      title: system.isMacOS
-          ? Text(appTitle(developerBuild: ref.watch(isDeveloperBuildProvider)))
-          : null,
+      title: system.isMacOS ? Text(title) : WindowCaptionTitle(title: title),
       actions: system.isMacOS
           ? null
           : WindowHeaderActions(
@@ -512,6 +511,39 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
                 ref.read(systemActionProvider.notifier).handleClose();
               },
             ),
+    );
+  }
+}
+
+class WindowCaptionTitle extends StatelessWidget {
+  const WindowCaptionTitle({super.key, required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        children: [
+          Image.asset(
+            'assets/images/icon.png',
+            width: 16,
+            height: 16,
+            cacheWidth: (16 * MediaQuery.devicePixelRatioOf(context)).ceil(),
+            excludeFromSemantics: true,
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyle.caption1.of(context, emphasized: true),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -563,44 +595,46 @@ class WindowHeaderBar extends StatelessWidget {
                 ),
               ),
             ),
-            if (title != null)
-              Positioned.fill(
-                child: IgnorePointer(child: Center(child: title)),
-              ),
-            if (actions != null)
-              Positioned(
-                top: 0,
-                bottom: 0,
-                right: 0,
-                child: _WidthListener(
-                  onChanged: onActionsWidthChanged,
-                  child: ButtonTheme(
-                    // Caption buttons answer a pointer as the system's do.
-                    data: ButtonThemeData(
-                      icon: ButtonStyle(
-                        tapTargetSize: TapTargetSize.shrinkWrap,
-                        minimumSize: getCaptionButtonSize(height),
-                        maximumSize: getCaptionButtonSize(height),
-                        padding: EdgeInsets.zero,
-                        shape: AppShape.none,
-                        foregroundColor: WidgetStatePropertyAll(
-                          colorScheme.onSurface,
+            Positioned.fill(
+              child: Row(
+                textDirection: TextDirection.ltr,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: IgnorePointer(child: Center(child: title)),
+                  ),
+                  if (actions != null)
+                    _WidthListener(
+                      onChanged: onActionsWidthChanged,
+                      child: ButtonTheme(
+                        // Caption buttons answer a pointer as the system's do.
+                        data: ButtonThemeData(
+                          icon: ButtonStyle(
+                            tapTargetSize: TapTargetSize.shrinkWrap,
+                            minimumSize: getCaptionButtonSize(height),
+                            maximumSize: getCaptionButtonSize(height),
+                            padding: EdgeInsets.zero,
+                            shape: AppShape.none,
+                            foregroundColor: WidgetStatePropertyAll(
+                              colorScheme.onSurface,
+                            ),
+                            overlayColor: WidgetStateProperty.fromMap({
+                              WidgetState.pressed:
+                                  colorScheme.onSurfaceVariant.opacity10,
+                              WidgetState.hovered: colorScheme.onSurfaceVariant
+                                  .withValues(alpha: 0.08),
+                              WidgetState.focused:
+                                  colorScheme.onSurfaceVariant.opacity10,
+                            }),
+                            pressLook: PressLook.none,
+                          ),
                         ),
-                        overlayColor: WidgetStateProperty.fromMap({
-                          WidgetState.pressed:
-                              colorScheme.onSurfaceVariant.opacity10,
-                          WidgetState.hovered: colorScheme.onSurfaceVariant
-                              .withValues(alpha: 0.08),
-                          WidgetState.focused:
-                              colorScheme.onSurfaceVariant.opacity10,
-                        }),
-                        pressLook: PressLook.none,
+                        child: actions!,
                       ),
                     ),
-                    child: actions!,
-                  ),
-                ),
+                ],
               ),
+            ),
           ],
         ),
       ),

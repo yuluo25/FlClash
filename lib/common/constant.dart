@@ -12,30 +12,29 @@ import 'layout.dart';
 import 'release_asset.dart' show releaseRepository;
 import 'system.dart';
 
-/// Subscription servers match it in the User-Agent and the Helper accepts a
-/// Core socket only under a directory of this name.
-const appName = 'FlClash';
+const appName = 'FlClash Quality';
+const appProduct = 'FlClashQuality';
 
 /// The status card's glow while su is granted stays off until the card shows
 /// something that needs root again.
 const suAccessGlowShown = false;
 
-const appHelperService = 'FlClashHelperService';
+const appHelperService = 'FlClashQualityHelperService';
 const coreManifestName = 'manifest.json';
 const browserUa =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const packageName = 'com.follow.clash';
 final unixSocketPath = _privateSocketPath();
-final windowsPipeName = '\\\\.\\pipe\\FlClashCore_${_randomId()}';
-const helperPort = 47890;
+final windowsPipeName = '\\\\.\\pipe\\FlClashQualityCore_${_randomId()}';
+const helperPort = 47891;
 const helperServiceKey =
     'SYSTEM\\CurrentControlSet\\Services\\$appHelperService';
 const helperPortKey = '$helperServiceKey\\Runtime';
 const helperPortValue = 'Port';
-const helperSocketPath = '/run/flclash/helper.sock';
-const helperUnitName = 'flclash-helper.service';
+const helperSocketPath = '/run/flclash-quality/helper.sock';
+const helperUnitName = 'flclash-quality-helper.service';
 const helperUnitPath = '/etc/systemd/system/$helperUnitName';
-const linuxUrlHandlerDesktopId = 'flclash-url-handler.desktop';
+const linuxUrlHandlerDesktopId = 'flclash-quality-url-handler.desktop';
 const helperProtocolVersionHeader = 'x-flclash-helper-protocol';
 final helperProtocolVersion = Platform.isWindows ? '10' : '7';
 const maxTextScale = 1.4;
@@ -57,7 +56,8 @@ String _privateSocketPath() {
         ? Directory.systemTemp.path
         : runtime;
   }
-  return '$base/$appName/${_randomId()}.sock';
+  final folder = Platform.isMacOS ? 'FlCQ' : appProduct;
+  return '$base/$folder/${_randomId()}.sock';
 }
 
 String _randomId() {

@@ -13,6 +13,30 @@ String windowsBundlePath(PackageContext context) {
   return context.path('build/windows/$flutterArch/runner/Release');
 }
 
+void checkWindowsBundle(String bundle, String executable) {
+  for (final name in [
+    executable,
+    '$coreFileName.exe',
+    'FlClashQualityHelperService.exe',
+  ]) {
+    if (!File(p.join(bundle, name)).existsSync()) {
+      throw PackageError('Missing $name in $bundle');
+    }
+  }
+  for (final name in [
+    'FlClash.exe',
+    'FlClashCore.exe',
+    'FlClashHelperService.exe',
+    'unins000.exe',
+  ]) {
+    if (File(p.join(bundle, name)).existsSync()) {
+      throw PackageError(
+        'Unexpected $name in $bundle. Rebuild in a clean directory.',
+      );
+    }
+  }
+}
+
 final _placeholder = RegExp(r'\{\{([A-Z_]+)\}\}');
 
 /// Fills `{{NAME}}` placeholders; Inno Setup's own `{constant}` and `{{`
@@ -88,6 +112,10 @@ TargetPlan planExe(PackageContext context) {
       Task(
         'copy ${windowsBundlePath(context)} to $stage and render $script',
         () async {
+          checkWindowsBundle(
+            windowsBundlePath(context),
+            config['executable_name'] as String,
+          );
           await recreateDirectory(stage);
           await _copyTree(windowsBundlePath(context), stage);
           final content = renderInnoScript(
@@ -126,6 +154,10 @@ TargetPlan planZip(PackageContext context) {
       Task(
         'zip the contents of $bundle into ${context.outputPath(name)}',
         () async {
+          checkWindowsBundle(
+            bundle,
+            context.makeConfig('exe')['executable_name'] as String,
+          );
           final encoder = ZipFileEncoder();
           await encoder.zipDirectory(
             Directory(bundle),

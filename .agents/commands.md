@@ -99,7 +99,7 @@ Use `flutter test`, not `dart test`, because models pull in Flutter types.
 A development build takes over the host exactly like a release: it creates the TUN device, sets the system proxy, on
 macOS registers the TUN as the system resolver, registers itself as the login item, and on Windows and Linux starts its
 Core through the shared privileged Helper, which stops the Core an installed FlClash is running. Only the data directory
-is kept apart, and only for some builds: a macOS debug build is `com.follow.clash.debug` and an Android debug build `com.follow.clash.dev`,
+is kept apart, and only for some builds: a macOS debug build is `com.follow.clash.quality.debug` and an Android debug build `com.follow.clash.quality.dev`,
 while profile and release builds, and every build on Windows and Linux, share the directory and preferences of the
 installed app. A Developer build keeps all of the host changes off and never opens the Core's listeners or external
 controller, so it does not compete with the installed app for the mixed, DNS, RESTful API and other loopback ports:
@@ -114,7 +114,7 @@ flutter run --dart-define-from-file=env.json --dart-define=DEVELOPER=true
 nothing has to be flipped back before a normal run. See the Developer Build section of `architecture.md` for the owners that consult the flag.
 
 On an Android emulator, name it with `-d`; without it `flutter run` may pick this computer or a connected phone.
-`flutter devices` lists the emulator as `emulator-<port>`. A debug build installs as `com.follow.clash.dev`, apart from
+`flutter devices` lists the emulator as `emulator-<port>`. A debug build installs as `com.follow.clash.quality.dev`, apart from
 an installed FlClash:
 
 ```bash

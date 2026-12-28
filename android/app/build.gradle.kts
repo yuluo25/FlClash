@@ -61,13 +61,13 @@ android {
     buildTypes {
         debug {
             isMinifyEnabled = false
-            applicationIdSuffix = ".dev"
+            applicationIdSuffix = ".quality.dev"
         }
 
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            applicationIdSuffix = if (offlineSigning || hasReleaseSigning) ".quality" else ".dev"
+            applicationIdSuffix = if (offlineSigning || hasReleaseSigning) ".quality" else ".quality.dev"
             signingConfig = when {
                 offlineSigning -> null
                 hasReleaseSigning -> signingConfigs.getByName("release")

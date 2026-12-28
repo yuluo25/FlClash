@@ -23,11 +23,11 @@ void main() {
       for (final arch in [ReleaseArch.amd64, ReleaseArch.arm64]) {
         expect(
           name(ReleaseOs.windows, arch, 'exe', form: ReleaseForm.setup),
-          'FlClash-0.9.4-windows-${arch.name}-setup.exe',
+          'FlClashQuality-0.9.4-windows-${arch.name}-setup.exe',
         );
         expect(
           name(ReleaseOs.windows, arch, 'zip', form: ReleaseForm.portable),
-          'FlClash-0.9.4-windows-${arch.name}-portable.zip',
+          'FlClashQuality-0.9.4-windows-${arch.name}-portable.zip',
         );
       }
     });
@@ -36,12 +36,12 @@ void main() {
       for (final arch in [ReleaseArch.amd64, ReleaseArch.arm64]) {
         expect(
           name(ReleaseOs.macos, arch, 'dmg'),
-          'FlClash-0.9.4-macos-${arch.name}.dmg',
+          'FlClashQuality-0.9.4-macos-${arch.name}.dmg',
         );
         for (final extension in ['deb', 'rpm', 'AppImage']) {
           expect(
             name(ReleaseOs.linux, arch, extension),
-            'FlClash-0.9.4-linux-${arch.name}.$extension',
+            'FlClashQuality-0.9.4-linux-${arch.name}.$extension',
           );
         }
       }
@@ -71,10 +71,10 @@ void main() {
         version: releaseVersionOfTag(tag),
       );
 
-      expect(setup('v0.9.5'), 'FlClash-0.9.5-windows-amd64-setup.exe');
+      expect(setup('v0.9.5'), 'FlClashQuality-0.9.5-windows-amd64-setup.exe');
       expect(
         setup('v0.9.5-pre.1'),
-        'FlClash-0.9.5-pre.1-windows-amd64-setup.exe',
+        'FlClashQuality-0.9.5-pre.1-windows-amd64-setup.exe',
       );
     });
 
@@ -86,7 +86,7 @@ void main() {
       expect(nightly, '0.9.4-nightly.20261106.394f5bb');
       expect(
         name(ReleaseOs.linux, ReleaseArch.amd64, 'AppImage', version: nightly),
-        'FlClash-0.9.4-nightly.20261106.394f5bb-linux-amd64.AppImage',
+        'FlClashQuality-0.9.4-nightly.20261106.394f5bb-linux-amd64.AppImage',
       );
     });
 

@@ -119,7 +119,10 @@ class AppPath {
 
   Future<String> get lockFilePath async {
     final homeDirPath = await appPath.homeDirPath;
-    return join(homeDirPath, 'FlClash.lock');
+    return join(
+      homeDirPath,
+      system.isDesktop ? '$appProduct.lock' : 'FlClash.lock',
+    );
   }
 
   Future<String> get sharedPreferencesPath async {

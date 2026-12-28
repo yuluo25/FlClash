@@ -1,19 +1,18 @@
 <div align="center">
 
-<img src="assets/images/icon.png" alt="FlClash" width="88">
+<img src="assets/images/icon.png" alt="FlClash Quality" width="88">
 
-# FlClash
+# FlClash Quality
 
-A multi-platform proxy client based on the Concord core. Simple to use, open source and ad-free.
+**FlClash Quality** is an independent build of [FlClash](https://github.com/concord-net/FlClash) with network and proxy quality tests.
 
 **English** · [简体中文](README_zh_CN.md)
 
-[![Release](https://img.shields.io/github/v/release/concord-net/FlClash?style=flat-square&label=release)](https://github.com/concord-net/FlClash/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/concord-net/FlClash/total?style=flat-square&logo=github)](https://github.com/concord-net/FlClash/releases)
-[![License](https://img.shields.io/github/license/concord-net/FlClash?style=flat-square)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-channel-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/FlClash)
+[![Release](https://img.shields.io/github/v/release/yuluo25/FlClash?include_prereleases&style=flat-square&label=release)](https://github.com/yuluo25/FlClash/releases)
+[![Downloads](https://img.shields.io/github/downloads/yuluo25/FlClash/total?style=flat-square&logo=github)](https://github.com/yuluo25/FlClash/releases)
+[![License](https://img.shields.io/github/license/yuluo25/FlClash?style=flat-square)](LICENSE)
 
-[Website](https://concord-net.github.io/FlClash) · [Download](#download) · [Changelog](CHANGELOG.md) · [Build from source](#build-from-source)
+[Download](#download) · [Changelog](CHANGELOG.md) · [Build from source](#build-from-source)
 
 </div>
 
@@ -41,32 +40,31 @@ A multi-platform proxy client based on the Concord core. Simple to use, open sou
 
 ## Download
 
-Get the latest build from [GitHub Releases](https://github.com/concord-net/FlClash/releases/latest), or open the
-[website](https://concord-net.github.io/FlClash#download), which picks the right file for your device.
+Download FlClash Quality from [GitHub Releases](https://github.com/yuluo25/FlClash/releases).
 
 | Platform | Packages | Notes |
 | --- | --- | --- |
-| Android | APK for `arm64` (arm64-v8a), `armv7` (armeabi-v7a) and `amd64` (x86_64) | Most phones use `arm64`. Also on the F-Droid repository below. |
+| Android | APK for `arm64` (arm64-v8a), `armv7` (armeabi-v7a) and `amd64` (x86_64) | Most phones use `arm64`. |
 | Windows 10 and later | Installer (`.exe`) or portable `.zip`, for x64 and ARM64 | Pick ARM64 on Snapdragon and other ARM laptops. |
-| macOS 12 and later | DMG for Apple Silicon and Intel | Also on Homebrew. |
+| macOS 12 and later | DMG for Apple Silicon and Intel | Open FlClash Quality.app. |
 | Linux | `.deb`, `.rpm` and AppImage, for x64 and ARM64 | See the tray note below. |
 
 <p>
-  <a href="https://chen08209.github.io/FlClash-fdroid-repo/repo?fingerprint=789D6D32668712EF7672F9E58DEEB15FBD6DCEEC5AE7A4371EA72F2AAE8A12FD"><img alt="Get it on F-Droid" src="snapshots/get-it-on-fdroid.svg" height="56"></a>
-  <a href="https://github.com/concord-net/FlClash/releases/latest"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" height="56"></a>
+  <a href="https://github.com/yuluo25/FlClash/releases"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" height="56"></a>
 </p>
 
-**Homebrew**
+**Moving from FlClash or an earlier preview**
 
-```bash
-brew tap chen08209/tap
-brew install --cask flclash
-```
+Quit the old app from the tray first. On Windows, install Quality in its own directory or extract the portable ZIP into a new folder and open `FlClashQuality.exe`. The installer and portable build share the same Quality settings. The Linux package and command are `flclash-quality`. Use `FlClash Quality.app` on macOS.
+
+On first launch, Quality can copy subscriptions, profiles, rules and scripts from the folder shared by FlClash and the earlier preview. Import only trusted content. The original files stay in place. System proxy, TUN, startup settings, history and certificates stay separate. To import later, export a local backup from the previous app and use the profiles-only restore option in Quality.
+
+Run one desktop client at a time. When Quality detects a locked FlClash data folder it waits for the old client to exit. If the old updater opens the release page, download the Quality package there. Android keeps its separate `com.follow.clash.quality` application ID and signing key.
 
 **macOS first launch**
 
 The app is not notarized, so macOS refuses to open it the first time. After dragging it to Applications, run
-`xattr -dr com.apple.quarantine /Applications/FlClash*.app`, or choose Open Anyway under System Settings > Privacy &
+`xattr -dr com.apple.quarantine "/Applications/FlClash Quality.app"`, or choose Open Anyway under System Settings > Privacy &
 Security. Later updates install from inside the app.
 
 **Linux tray icon**
@@ -76,31 +74,30 @@ AppIndicator and KStatusNotifierItem Support extension.
 
 **Unattended desktop**
 
-FlClash starts the core only after the disclaimer is accepted. Where nobody can click it, such as a container, set
+FlClash Quality starts the core only after the disclaimer is accepted. Where nobody can click it, such as a container, set
 `FLCLASH_ACCEPT_DISCLAIMER=1` in the app's environment to accept it on first launch.
 
 ## Usage
 
-**Import a profile from a link.** Opening a link in this form imports the subscription into FlClash. The `clashmeta://`
-and `flclash://` schemes work the same way.
+**Import a profile from a link.** Open a `flclash-quality://` link to send a subscription to Quality. The desktop app leaves the original handlers alone. It still accepts `clash://`, `clashmeta://` and `flclash://` links pasted into the app.
 
 ```text
-clash://install-config?url=<URL-encoded subscription link>
+flclash-quality://install-config?url=<URL-encoded subscription link>
 ```
 
 **Automate on Android.** Tasker, MacroDroid and similar apps can start, stop or toggle the proxy by starting an
 activity with one of these actions:
 
 ```text
-com.follow.clash.action.START
-com.follow.clash.action.STOP
-com.follow.clash.action.TOGGLE
+com.follow.clash.quality.action.START
+com.follow.clash.quality.action.STOP
+com.follow.clash.quality.action.TOGGLE
 ```
 
 From a computer, the same works over adb:
 
 ```bash
-adb shell am start -a com.follow.clash.action.TOGGLE
+adb shell am start -a com.follow.clash.quality.action.TOGGLE
 ```
 
 ## Build from source
@@ -110,7 +107,7 @@ You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 (release b
 host, except Android, which builds anywhere.
 
 ```bash
-git clone --recursive https://github.com/concord-net/FlClash.git
+git clone --recursive https://github.com/yuluo25/FlClash.git
 cd FlClash
 flutter pub get
 dart run tool/package.dart android   # or windows, macos, linux
@@ -129,17 +126,15 @@ Run `dart run tool/package.dart --help` for the remaining options, such as `--ta
 
 ## Support
 
-Starring the repository is the easiest way to support the project. Questions and announcements go to the
-[Telegram channel](https://t.me/FlClash); bugs and feature requests go to
-[GitHub Issues](https://github.com/concord-net/FlClash/issues).
+Report problems with FlClash Quality in [GitHub Issues](https://github.com/yuluo25/FlClash/issues).
 
-<a href="https://star-history.com/#concord-net/FlClash&Date">
+<a href="https://star-history.com/#yuluo25/FlClash&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=concord-net/FlClash&type=Date&theme=dark">
-    <img alt="Star history" src="https://api.star-history.com/svg?repos=concord-net/FlClash&type=Date" width="640">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=yuluo25/FlClash&type=Date&theme=dark">
+    <img alt="Star history" src="https://api.star-history.com/svg?repos=yuluo25/FlClash&type=Date" width="640">
   </picture>
 </a>
 
 ## License
 
-FlClash is released under the [GPL-3.0 license](LICENSE).
+FlClash Quality is released under the [GPL-3.0 license](LICENSE).

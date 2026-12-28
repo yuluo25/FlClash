@@ -1,11 +1,9 @@
-display_name: FlClash
+display_name: FlClash Quality
 
 icon: ./assets/images/icon.png
 
 supported_mime_type:
-  - x-scheme-handler/clash
-  - x-scheme-handler/clashmeta
-  - x-scheme-handler/flclash
+  - x-scheme-handler/flclash-quality
 
 keywords:
   - FlClash
@@ -13,7 +11,7 @@ keywords:
   - Concord
   - Proxy
 
-generic_name: FlClash
+generic_name: FlClash Quality
 
 categories:
   - Network

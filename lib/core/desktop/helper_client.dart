@@ -115,16 +115,21 @@ final class HelperClient {
         : 'http://$localhost:${_readHelperPort()}';
   }
 
-  /// Helpers installed before the port was published listen on [helperPort].
   static int _readHelperPort() {
     if (!Platform.isWindows) {
       return helperPort;
     }
-    return native.readLocalMachineDword(
-          key: helperPortKey,
-          value: helperPortValue,
-        ) ??
-        helperPort;
+    final port = native.readLocalMachineDword(
+      key: helperPortKey,
+      value: helperPortValue,
+    );
+    if (port == null || port < 1 || port > 65535) {
+      throw const HelperException(
+        code: 'helperUnavailable',
+        message: 'The Quality Helper has not published a port.',
+      );
+    }
+    return port;
   }
 
   static Future<String> _readBundledCoreSha256() async {

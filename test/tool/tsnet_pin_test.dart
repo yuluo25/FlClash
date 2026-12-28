@@ -36,53 +36,47 @@ void main() {
     );
   });
 
-  test(
-    'verifyTsnetPin skips Android and checks every desktop bundle',
-    () async {
-      final root = Directory.systemTemp.createTempSync('tsnet_pin_test_');
-      addTearDown(() => root.deleteSync(recursive: true));
+  test('verifyTsnetPin skips Android and checks every desktop bundle', () async {
+    final root = Directory.systemTemp.createTempSync('tsnet_pin_test_');
+    addTearDown(() => root.deleteSync(recursive: true));
 
-      expect(verifyTsnetPin(_context(root, ReleaseOs.android)), isNull);
+    expect(verifyTsnetPin(_context(root, ReleaseOs.android)), isNull);
 
-      final cases = [
-        (
-          os: ReleaseOs.linux,
-          bundle: 'build/linux/arm64/release/bundle',
-          core: 'FlClashCore',
-          library: 'libconcord_tsnet.so',
-        ),
-        (
-          os: ReleaseOs.windows,
-          bundle: 'build/windows/arm64/runner/Release',
-          core: 'FlClashCore.exe',
-          library: 'concord_tsnet.dll',
-        ),
-        (
-          os: ReleaseOs.macos,
-          bundle:
-              'build/macos/Build/Products/Release/FlClash.app/Contents/MacOS',
-          core: 'FlClashCore',
-          library: 'libconcord_tsnet.dylib',
-        ),
-      ];
+    final cases = [
+      (
+        os: ReleaseOs.linux,
+        bundle: 'build/linux/arm64/release/bundle',
+        core: 'FlClashQualityCore',
+        library: 'libconcord_tsnet.so',
+      ),
+      (
+        os: ReleaseOs.windows,
+        bundle: 'build/windows/arm64/runner/Release',
+        core: 'FlClashQualityCore.exe',
+        library: 'concord_tsnet.dll',
+      ),
+      (
+        os: ReleaseOs.macos,
+        bundle:
+            'build/macos/Build/Products/Release/FlClash Quality.app/Contents/MacOS',
+        core: 'FlClashQualityCore',
+        library: 'libconcord_tsnet.dylib',
+      ),
+    ];
 
-      for (final item in cases) {
-        final dir = Directory(p.join(root.path, item.bundle))
-          ..createSync(recursive: true);
-        final bytes = utf8.encode('lib-${item.os.name}');
-        final hash = sha256.convert(bytes).toString();
-        File(p.join(dir.path, item.library)).writeAsBytesSync(bytes);
-        File(p.join(dir.path, item.core)).writeAsStringSync('core $hash');
+    for (final item in cases) {
+      final dir = Directory(p.join(root.path, item.bundle))
+        ..createSync(recursive: true);
+      final bytes = utf8.encode('lib-${item.os.name}');
+      final hash = sha256.convert(bytes).toString();
+      File(p.join(dir.path, item.library)).writeAsBytesSync(bytes);
+      File(p.join(dir.path, item.core)).writeAsStringSync('core $hash');
 
-        final task = verifyTsnetPin(_context(root, item.os))!;
-        await task.run(verbose: false);
+      final task = verifyTsnetPin(_context(root, item.os))!;
+      await task.run(verbose: false);
 
-        File(p.join(dir.path, item.library)).writeAsStringSync('tampered');
-        await expectLater(
-          task.run(verbose: false),
-          throwsA(isA<PackageError>()),
-        );
-      }
-    },
-  );
+      File(p.join(dir.path, item.library)).writeAsStringSync('tampered');
+      await expectLater(task.run(verbose: false), throwsA(isA<PackageError>()));
+    }
+  });
 }

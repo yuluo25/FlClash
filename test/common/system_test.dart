@@ -364,7 +364,7 @@ void main() {
 
   group('Windows isCurrentHelperCommand', () {
     const copy =
-        r'C:\Program Files\FlClashHelperService\FlClashHelperService.exe';
+        r'C:\Program Files\FlClashQualityHelperService\FlClashQualityHelperService.exe';
     const sid = 'S-1-5-21-1004336348-1177238915-682003330-1001';
 
     test('accepts the registration the Helper install writes', () {
@@ -374,7 +374,7 @@ void main() {
       );
       expect(
         System.isCurrentHelperCommand(
-          r'"c:\program files\flclashhelperservice\FlClashHelperService.exe" '
+          r'"c:\program files\flclashqualityhelperservice\FlClashQualityHelperService.exe" '
           '--owner-sid $sid',
           copy,
         ),
@@ -382,9 +382,9 @@ void main() {
       );
       expect(
         System.isCurrentHelperCommand(
-          r'C:\Apps\FlClashHelperService\FlClashHelperService.exe '
+          r'C:\Apps\FlClashQualityHelperService\FlClashQualityHelperService.exe '
               '--owner-sid $sid',
-          r'C:\Apps\FlClashHelperService\FlClashHelperService.exe',
+          r'C:\Apps\FlClashQualityHelperService\FlClashQualityHelperService.exe',
         ),
         isTrue,
       );
@@ -393,14 +393,14 @@ void main() {
     test('rejects one an older Helper left in the app folder', () {
       expect(
         System.isCurrentHelperCommand(
-          r'"C:\Program Files\FlClash\FlClashHelperService.exe"',
+          r'"C:\Program Files\FlClash\FlClashQualityHelperService.exe"',
           copy,
         ),
         isFalse,
       );
       expect(
         System.isCurrentHelperCommand(
-          r'"C:\Program Files\FlClash\FlClashHelperService.exe" '
+          r'"C:\Program Files\FlClash\FlClashQualityHelperService.exe" '
           '--owner-sid $sid',
           copy,
         ),
@@ -423,7 +423,7 @@ void main() {
 
   group('Windows windowsHelperRegistered', () {
     const copy =
-        r'C:\Program Files\FlClashHelperService\FlClashHelperService.exe';
+        r'C:\Program Files\FlClashQualityHelperService\FlClashQualityHelperService.exe';
     const sid = 'S-1-5-21-1004336348-1177238915-682003330-1001';
     bool registered(String? imagePath, {String? helperCopy = copy}) =>
         System.windowsHelperRegistered(
@@ -434,7 +434,10 @@ void main() {
 
     test('counts a service an older Helper left as not installed', () {
       expect(registered('"$copy" --owner-sid $sid'), isTrue);
-      expect(registered(r'"C:\w\FlClash\FlClashHelperService.exe"'), isFalse);
+      expect(
+        registered(r'"C:\w\FlClash\FlClashQualityHelperService.exe"'),
+        isFalse,
+      );
       expect(registered('"$copy"'), isFalse);
     });
 

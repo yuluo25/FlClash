@@ -261,10 +261,10 @@ void main() {
       expect(server.requests.map((item) => item.method), ['MKCOL', 'PUT']);
       expect(
         server.requests.last.path,
-        '/${Uri.encodeComponent(appName)}/backup.zip',
+        '/${Uri.encodeComponent(appProduct)}/backup.zip',
       );
       expect(
-        server.files['/${Uri.encodeComponent(appName)}/backup.zip'],
+        server.files['/${Uri.encodeComponent(appProduct)}/backup.zip'],
         archive.readAsBytesSync(),
       );
     });
@@ -286,12 +286,23 @@ void main() {
 
     test('download writes the remote archive to the given path', () async {
       final payload = List<int>.generate(64, (index) => index);
-      server.files['/${Uri.encodeComponent(appName)}/backup.zip'] = payload;
+      server.files['/${Uri.encodeComponent(appProduct)}/backup.zip'] = payload;
       final target = join(root.path, 'download.zip');
 
       await buildClient().download(target);
 
       expect(File(target).readAsBytesSync(), payload);
+    });
+
+    test('only a missing Quality archive falls back to the old path', () async {
+      final target = join(root.path, 'legacy.zip');
+      server.files['/FlClash/backup.zip'] = [7, 8, 9];
+      await buildClient().download(target);
+      expect(File(target).readAsBytesSync(), [7, 8, 9]);
+      expect(server.requests.map((r) => r.path), [
+        '/FlClashQuality/backup.zip',
+        '/FlClash/backup.zip',
+      ]);
     });
 
     test('download reports the status the server sent', () async {
