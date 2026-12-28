@@ -5,8 +5,6 @@ run-name: >-
 
 on:
   push:
-    branches:
-      - '**'
     tags:
       - 'v*'
   workflow_dispatch:
