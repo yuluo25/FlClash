@@ -66,7 +66,9 @@ ArgParser createPackageArgParser() {
 void _usage(ArgParser parser) {
   stderr
     ..writeln('Usage: dart tool/package.dart [platform] [options]')
-    ..writeln('       dart tool/package.dart merge <dir>... [--out dist]')
+    ..writeln(
+      '       dart tool/package.dart merge <dir>... [--signed-android dir] [--out dist]',
+    )
     ..writeln('       dart tool/package.dart check <dir>')
     ..writeln()
     ..writeln('Platform: the host platform (default) or android.')
@@ -348,7 +350,9 @@ Future<int> _package(ArgResults results) async {
 }
 
 Future<int> _merge(List<String> arguments) async {
-  final parser = ArgParser()..addOption('out', defaultsTo: 'dist');
+  final parser = ArgParser()
+    ..addOption('out', defaultsTo: 'dist')
+    ..addOption('signed-android');
   final results = parser.parse(arguments);
   if (results.rest.isEmpty) {
     throw const PackageError('merge needs at least one directory');
@@ -356,6 +360,7 @@ Future<int> _merge(List<String> arguments) async {
   final checksums = await mergeManifests(
     results.rest,
     results['out'] as String,
+    signedAndroid: results['signed-android'] as String?,
   );
   stdout.writeln('wrote $manifestName and $checksums in ${results['out']}');
   return 0;

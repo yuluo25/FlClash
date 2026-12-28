@@ -155,8 +155,8 @@ if [[ "$mode" != "stable" ]]; then
 else
   echo "changelog : CHANGELOG.md + changelog.json regenerated and committed"
 fi
-echo "packages  : GitHub Actions builds all targets and checks the release metadata"
-echo "signing   : sign Android locally and refresh the manifest and checksums before publishing"
+echo "packages  : GitHub Actions builds all targets, signs Android and checks the final files"
+echo "publish   : a new version tag from the repository owner publishes the $mode release automatically"
 echo "push      : $([[ $do_push == 1 ]] && echo "yes, to $remote" || echo 'no (printed at the end)')"
 echo
 

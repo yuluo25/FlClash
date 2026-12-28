@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -12,6 +14,13 @@ import '../../tool/src/package/release_contract.dart';
 import '../../tool/src/package/steps.dart';
 
 const _version = '0.9.5';
+final _hasPublishTools =
+    !Platform.isWindows &&
+    Process.runSync('/bin/sh', [
+          '-c',
+          'command -v bash && command -v jq && command -v sha256sum',
+        ]).exitCode ==
+        0;
 
 String _read(String relative) =>
     File(p.join(Directory.current.path, relative)).readAsStringSync();
@@ -152,6 +161,47 @@ void main() {
 
       expect(releaseContractFailures(Directory.current.path, temp.path), []);
     });
+
+    test('the publish job rejects stale files and substituted APKs', () async {
+      final dist = Directory(p.join(temp.path, 'dist'))..createSync();
+      await _writeRelease(dist.path);
+      File(p.join(temp.path, 'release.md')).writeAsStringSync('Release');
+      final workflow =
+          loadYaml(_read('.github/workflows/build.yaml')) as YamlMap;
+      final steps = workflow['jobs']['publish']['steps'] as YamlList;
+      final verify = steps.cast<YamlMap>().singleWhere(
+        (step) => step['env']?['APK_DIGEST'] != null,
+      );
+      final apks = readManifest(dist.path)
+          .where((entry) => entry.os == ReleaseOs.android)
+          .map((entry) => '${entry.sha256}  ./${entry.name}\n')
+          .join();
+      final digest = sha256.convert(utf8.encode(apks)).toString();
+
+      Future<ProcessResult> check(String expected) => Process.run(
+        'bash',
+        ['-c', verify['run'] as String],
+        workingDirectory: temp.path,
+        includeParentEnvironment: false,
+        environment: {
+          'PATH': Platform.environment['PATH']!,
+          'COMMIT': 'c' * 40,
+          'VERSION': _version,
+          'APK_DIGEST': expected,
+        },
+      );
+
+      final result = await check(digest);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      expect((await check('0' * 64)).exitCode, isNot(0));
+      final extra = File(p.join(dist.path, 'extra.zip'))..createSync();
+      expect((await check(digest)).exitCode, isNot(0));
+      extra.deleteSync();
+      File(
+        p.join(dist.path, 'FlClashQuality-0.9.5-windows-amd64-setup.exe'),
+      ).writeAsStringSync('corrupt');
+      expect((await check(digest)).exitCode, isNot(0));
+    }, skip: _hasPublishTools ? false : 'Requires bash, jq and sha256sum');
 
     test('names each reader of a missing file', () async {
       await _writeRelease(temp.path);

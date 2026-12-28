@@ -397,17 +397,17 @@ excluded and the Core built for one ABI), `rust` (the Helper, `native` and the
 JNI glue), `rust-core` (the Concord workspace), and a
 Windows runner for the helper's `windows-service` feature. On branch pushes a
 `desktop` job also compiles a debug build per desktop platform; a tag skips it,
-since its release matrix compiles the same native code. Release builds run only
-in the public repository and start alongside the checks; `upload` publishes
-only once every build and every check job passes. Both macOS packages are built
-on the Apple Silicon runner, the Intel one cross-compiled, because an Intel
-runner takes about four times as long.
+since its release matrix compiles the same native code. A new version tag pushed
+by the owner of `yuluo25/FlClash` starts the checks and the release matrix
+together. Both macOS packages use `macos-26-intel`, cross-compiling the arm64
+build to avoid the Apple Silicon runner shortages seen on the first preview.
 
-A tag runs the checks again for a commit whose branch push already ran them, and
-builds from scratch: the push makes only debug desktop bundles, while a release
-package carries the tag's version, `RELEASE_TAG` and the signing keys. The
-release does not wait on that other run, which would add a way to fail and would
-not publish any sooner, since the checks finish before the slowest build.
+Each tag builds from scratch with the tag's version and `RELEASE_TAG`. The
+matrix has no signing credentials. Once every build and check passes,
+`sign-android` signs and verifies the three APKs, `prepare` rebuilds the manifest
+and checksums using those signed bytes, and `publish` verifies the final files
+and creates the GitHub release. See the [release skill](skills/release/SKILL.md)
+for the protected environments and tag policy.
 
 `bash tool/check_plugins.sh` is that plugin gate, and CI runs the same script.
 It discovers every `plugins/*/pubspec.yaml`, analyzes each package, and runs

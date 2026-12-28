@@ -42,7 +42,7 @@ An agent stops before the push and hands the push commands to the user.
 
 The tag decides the version, not a commit. A release tag is `vX.Y.Z`, `vX.Y.Z-pre.N`, or `vX.Y.Z-pre.N+M`, where `+M`
 rebuilds prerelease N after a fix; the `version` job rejects any other `v*` tag. It writes `X.Y.Z` from the tag into
-`pubspec.yaml` for the build and upload jobs, with a build number of the tag run's UTC `YYYYMMDDHH`, raised above the
+`pubspec.yaml` for the build and prepare jobs, with a build number of the tag run's UTC `YYYYMMDDHH`, raised above the
 committed one when that is not already larger, because Android refuses an update with a lower versionCode. The app's
 version name stays `X.Y.Z` for a prerelease too, so the packager hands the build its tag as `RELEASE_TAG`, and the
 update check compares that tag, not the version name. The build number in
@@ -68,7 +68,7 @@ checkout whose `origin` is a private mirror. An agent runs `tool/release.sh` wit
 commands it prints at the end to the user.
 
 The release commit comes before the tag on purpose: the generated wording is reviewable in the diff before it ships, and
-the tag is what `render release` reads. CI never writes back to the repository; it only runs `verify`.
+the tag is what `render release` reads. CI publishes the checked files to GitHub Releases without committing changes or creating tags.
 
 The generated notes are a draft. `release.sh stable` stops after `release` so the new version in `changelog.json` can be
 edited, then rewrites `CHANGELOG.md` with `markdown` and runs `verify` before it commits; a failed `verify` stops
@@ -95,20 +95,28 @@ skipped and moves on instead of reporting drift that does not exist.
 Prerelease tags (`v0.8.96-pre.N[+M]`) skip the release commit, and CI renders their notes with `build --unreleased`.
 They publish a GitHub release marked as a prerelease and never as latest, with the same files as a stable one, and the
 update check offers them only on the prerelease update channel. `build --unreleased` reads the
-version from `pubspec.yaml`, which the upload job has already set from the tag, and refuses to collect anything while
+version from `pubspec.yaml`, which the prepare job has already set from the tag, and refuses to collect anything while
 `v<that version>` is tagged, so a prerelease tag must name the next, untagged `X.Y.Z`. The changelog builder walks
 stable tags only and ignores a `+M` tag.
 
-Once the release is up, `tool/publish.dart` posts its title and page to the Telegram channel, then deletes superseded
-prereleases of the same line: all but the newest two, and after a stable release every prerelease below it. It deletes
-the releases and their files but keeps the tags, since `tool/release.sh` numbers the next prerelease from them. Both
-take `--dry-run`, which prints the message or the releases it would delete:
+## Automated Quality Releases
 
-```bash
-dart tool/publish.dart --dry-run telegram v0.9.5-pre.1
-gh api --paginate 'repos/concord-net/FlClash/releases?per_page=100' | jq -s add > releases.json
-dart tool/publish.dart --dry-run prune v0.9.5-pre.1 --releases releases.json
-```
+Only a new version tag pushed by the owner of `yuluo25/FlClash` can publish. The repository ruleset restricts
+creation, updates and deletion of `refs/tags/v*` to that owner. Keep both GitHub environments restricted to the
+`v*` **tag** pattern, with no branch patterns. Review the tagged workflow before pushing. A branch push or manual
+macOS recovery does not sign or publish.
+
+The build matrix sets `FLCLASH_OFFLINE_SIGNING=1` and produces unsigned Android artifacts. After checks pass,
+`sign-android` reads `ANDROID_KEYSTORE_BASE64` (a base64-encoded single-key PKCS12 store) and
+`ANDROID_KEYSTORE_PASSWORD` (for both store and key) from the `flclash-android-signing` environment in the signing
+step only. Keep a separate backup of the original Quality key. To replace the CI copy, export that same key with
+a fresh password and verify the certificate against an existing public Quality APK. A different signer cannot
+update existing installs and the workflow rejects it.
+
+`prepare` merges the original manifests with `--signed-android signed` to recalculate sizes and SHA-256 hashes.
+Only `publish` has write access. It checks the bundle, the signed APK digest and the tag's commit before creating
+the release under `flclash-release`. The workflow neither sends Telegram messages nor prunes older releases.
+Rerun failed jobs as the owner for a transient failure. Use a fresh tag for a code fix.
 
 The update channel in the general settings picks what the update check offers. Stable asks for `releases/latest`.
 Prerelease reads the release list and takes the highest version among `vX.Y.Z` and `vX.Y.Z-pre.N` releases,
@@ -131,7 +139,7 @@ to `releaseAssetName` or to the build matrix has to reach all of them:
   updater downloads and verifies against `FlClash-<version>-SHA256SUMS`.
 
 `dart run tool/package.dart check dist` reads the names out of those files and fails when the merged release lacks one
-or its checksum file misstates an installer; the upload job runs it before it publishes anything, and
+or its checksum file misstates an installer; the prepare job runs it before handing off the bundle, and
 `test/tool/release_contract_test.dart` runs it against the names the packager plans for every row of the build matrix.
 Released apps keep looking up the names they shipped with. When the updater cannot find its file, it opens the release
 page and says to download the update there.

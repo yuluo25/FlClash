@@ -119,12 +119,23 @@ List<ManifestEntry> readManifest(String directory) {
 
 /// Gathers the artifacts of several runs, as CI's per-platform jobs leave
 /// them, into one directory with one manifest and one checksum file.
-Future<String> mergeManifests(List<String> inputs, String output) async {
+Future<String> mergeManifests(
+  List<String> inputs,
+  String output, {
+  String? signedAndroid,
+}) async {
   Directory(output).createSync(recursive: true);
   final entries = <ManifestEntry>[];
   final names = <String>{};
   for (final input in inputs) {
     for (final entry in readManifest(input)) {
+      if (entry.name.isEmpty ||
+          entry.name == '.' ||
+          entry.name == '..' ||
+          p.posix.basename(entry.name) != entry.name ||
+          p.windows.basename(entry.name) != entry.name) {
+        throw const PackageError('a release file name must be a basename');
+      }
       if (!names.add(entry.name)) {
         throw PackageError('${entry.name} appears in more than one manifest');
       }
@@ -133,11 +144,46 @@ Future<String> mergeManifests(List<String> inputs, String output) async {
       if (digest != entry.sha256) {
         throw PackageError('${source.path} does not match its manifest');
       }
-      if (!p.equals(input, output)) {
-        source.copySync(p.join(output, entry.name));
+      final target = p.join(output, entry.name);
+      if (signedAndroid != null && entry.os == ReleaseOs.android) {
+        final signed = File(p.join(signedAndroid, entry.name));
+        final updated = await _signedApk(entry, signed);
+        if (!p.equals(signed.path, target)) signed.copySync(target);
+        entries.add(updated);
+      } else {
+        if (!p.equals(input, output)) source.copySync(target);
+        entries.add(entry);
       }
-      entries.add(entry);
     }
   }
   return writeManifest(output, entries);
+}
+
+Future<ManifestEntry> _signedApk(ManifestEntry original, File file) async {
+  if (original.name !=
+          releaseAssetName(
+            version: original.version,
+            os: ReleaseOs.android,
+            arch: original.arch,
+            extension: 'apk',
+          ) ||
+      FileSystemEntity.typeSync(file.path, followLinks: false) !=
+          FileSystemEntityType.file) {
+    throw PackageError('missing signed APK for ${original.name}');
+  }
+  final digest = (await sha256.bind(file.openRead()).first).toString();
+  if (file.lengthSync() == 0 || digest == original.sha256) {
+    throw PackageError('${file.path} is empty or still unsigned');
+  }
+  return ManifestEntry(
+    name: original.name,
+    sha256: digest,
+    size: file.lengthSync(),
+    version: original.version,
+    channel: original.channel,
+    os: original.os,
+    arch: original.arch,
+    form: original.form,
+    commit: original.commit,
+  );
 }

@@ -229,8 +229,6 @@ void main() {
     return workflow['jobs'] as YamlMap;
   }
 
-  YamlList releaseSteps() => workflowJobs()['upload']['steps'] as YamlList;
-
   test('a release waits for every check a push runs', () {
     final jobs = workflowJobs();
     final checks = jobs['dart']['if'];
@@ -240,12 +238,21 @@ void main() {
     ];
 
     expect(gated, contains('rust-core'));
-    expect(jobs['upload']['needs'] as YamlList, containsAll(gated));
+    expect(
+      jobs['sign-android']['needs'] as YamlList,
+      containsAll(['build', ...gated]),
+    );
   });
 
   test('version tags build packages for the in-app update repository', () {
     final jobs = workflowJobs();
-    for (final job in ['version', 'build', 'upload']) {
+    for (final job in [
+      'version',
+      'build',
+      'sign-android',
+      'prepare',
+      'publish',
+    ]) {
       expect(
         jobs[job]['if'],
         allOf(
@@ -284,32 +291,163 @@ void main() {
     expect(checkout['with']['ref'], contains('needs.version.outputs.commit'));
     final package = steps.singleWhere((step) => step['name'] == 'Package');
     expect(package['run'], contains(r'--tag ${{ needs.version.outputs.tag }}'));
-    for (final job in ['build', 'upload']) {
+    for (final job in ['build', 'sign-android', 'prepare', 'publish']) {
       expect(jobs[job]['if'], isNot(contains('workflow_dispatch')));
     }
   });
 
-  test(
-    'CI hands off checked packages for offline signing without write access',
-    () {
-      final workflow = File('.github/workflows/build.yaml').readAsStringSync();
-      expect(workflow, isNot(contains('secrets.')));
-      expect(workflow, isNot(contains('contents: write')));
-      final build = workflowJobs()['build']['steps'] as YamlList;
-      final package = build.cast<YamlMap>().singleWhere(
-        (step) => (step['run'] as String? ?? '').startsWith(
-          'dart tool/package.dart ',
+  test('only the isolated signing step can read the Android key', () {
+    final jobs = workflowJobs();
+    final build = (jobs['build']['steps'] as YamlList).cast<YamlMap>();
+    final package = build.singleWhere((step) => step['name'] == 'Package');
+    expect(package['env']['FLCLASH_OFFLINE_SIGNING'], '1');
+    final signing = jobs['sign-android'] as YamlMap;
+    expect(signing['permissions'], isEmpty);
+    expect(signing['environment']['name'], 'flclash-android-signing');
+    final steps = (signing['steps'] as YamlList).cast<YamlMap>();
+    final sign = steps.singleWhere(
+      (step) => step.toString().contains('secrets.'),
+    );
+    expect(
+      sign['env']['KEYSTORE_BASE64'],
+      r'${{ secrets.ANDROID_KEYSTORE_BASE64 }}',
+    );
+    expect(
+      sign['env']['KEYSTORE_PASSWORD'],
+      r'${{ secrets.ANDROID_KEYSTORE_PASSWORD }}',
+    );
+    expect(sign['run'], contains('--ks-pass env:KEYSTORE_PASSWORD'));
+    expect(sign['run'], contains('trap '));
+    expect(steps.first['with']['name'], 'artifact-android');
+    expect(steps.last['with']['path'], 'signed/*.apk');
+    expect(
+      steps.singleWhere((step) => step['id'] == 'verify')['run'],
+      allOf(
+        contains('verify --print-certs'),
+        contains(
+          '314afa3ce9df5b9d27dcc057a1385bdba2522eea49f221939691b3982c397621',
         ),
-      );
-      expect(package['env']['FLCLASH_OFFLINE_SIGNING'], '1');
-      final steps = releaseSteps().cast<YamlMap>();
+      ),
+    );
+    for (final MapEntry(:key, :value) in jobs.entries) {
+      if (key != 'sign-android') {
+        expect(value.toString(), isNot(contains('secrets.')), reason: '$key');
+        expect(
+          value.toString(),
+          isNot(contains('flclash-android-signing')),
+          reason: '$key',
+        );
+      }
+    }
+  });
+
+  test('privileged jobs use pinned artifact actions and no checkout', () {
+    final jobs = workflowJobs();
+    for (final name in ['sign-android', 'publish']) {
+      final job = jobs[name] as YamlMap;
+      expect(job['if'], contains('github.actor == github.repository_owner'));
       expect(
-        steps[steps.length - 2]['run'],
-        contains('tool/package.dart check dist'),
+        job['if'],
+        contains('github.triggering_actor == github.repository_owner'),
       );
-      expect(steps.last['uses'], startsWith('actions/upload-artifact@'));
-      expect(steps.last['with']['name'], 'release-metadata');
-      expect(steps.last['with']['path'], contains('dist/manifest.json'));
-    },
-  );
+      expect(job['if'], contains('github.event.created'));
+      expect(job['if'], isNot(contains('workflow_dispatch')));
+      for (final step in (job['steps'] as YamlList).cast<YamlMap>()) {
+        if (step['uses'] case final String action) {
+          expect(
+            action,
+            matches(
+              RegExp(r'^actions/(upload|download)-artifact@[a-f0-9]{40}$'),
+            ),
+          );
+        }
+      }
+    }
+  });
+
+  test('publishes only the checked release with signed Android packages', () {
+    final workflow =
+        loadYaml(File('.github/workflows/build.yaml').readAsStringSync())
+            as YamlMap;
+    expect(workflow['permissions'], {'contents': 'read'});
+    final jobs = workflowJobs();
+    for (final MapEntry(:key, :value) in jobs.entries) {
+      if (key != 'publish') {
+        expect(
+          value['permissions']?['contents'],
+          isNot('write'),
+          reason: '$key',
+        );
+      }
+    }
+    final prepare = jobs['prepare'] as YamlMap;
+    expect(prepare['needs'], contains('sign-android'));
+    final steps = (prepare['steps'] as YamlList).cast<YamlMap>().toList();
+    final merge = steps.indexWhere(
+      (step) => step['run'].toString().contains('merge artifacts/*'),
+    );
+    expect(merge, greaterThan(0));
+    expect(steps[merge]['run'], contains('--signed-android signed'));
+    final check = steps.indexWhere(
+      (step) => step['run'].toString().contains('tool/package.dart check dist'),
+    );
+    expect(check, greaterThan(merge));
+    expect(steps.last['with']['name'], 'release-bundle');
+    final publish = jobs['publish'] as YamlMap;
+    expect(
+      publish['needs'],
+      containsAll(['version', 'prepare', 'sign-android']),
+    );
+    expect(publish['permissions'], {'contents': 'write'});
+    expect(publish['environment']['name'], 'flclash-release');
+    final release = (publish['steps'] as YamlList).cast<YamlMap>().toList();
+    expect(
+      release.first['with']['artifact-ids'],
+      r'${{ needs.prepare.outputs.bundle }}',
+    );
+  });
+
+  test('the publish command respects the channel and pinned commit', () async {
+    final steps = workflowJobs()['publish']['steps'] as YamlList;
+    final script = steps.last['run'] as String;
+    Future<ProcessResult> release(String tag, {String target = 'abc'}) =>
+        Process.run(
+          '/bin/bash',
+          [
+            '-c',
+            r'''
+gh() {
+  case "$1" in
+    api) echo "$TARGET" ;;
+    release) printf '%s\n' "$@" ;;
+    *) exit 1 ;;
+  esac
+}
+''' +
+                script,
+          ],
+          includeParentEnvironment: false,
+          environment: {
+            'PATH': '/nonexistent',
+            'GH_REPO': 'example/test',
+            'TAG': tag,
+            'COMMIT': 'abc',
+            'TARGET': target,
+          },
+        );
+
+    for (final tag in ['v1.2.3', 'v1.2.3-pre.1', 'v1.2.3-pre.1+2']) {
+      final result = await release(tag);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      final args = (result.stdout as String).split('\n');
+      expect(args.take(4), ['release', 'create', tag, '--verify-tag']);
+      final preview = tag.contains('-pre.');
+      expect(args.contains('--latest'), !preview);
+      expect(args.contains('--prerelease'), preview);
+      expect(args.contains('--latest=false'), preview);
+    }
+    final moved = await release('v1.2.3', target: 'def');
+    expect(moved.exitCode, isNot(0));
+    expect(moved.stdout, isEmpty);
+  }, skip: Platform.isWindows);
 }
