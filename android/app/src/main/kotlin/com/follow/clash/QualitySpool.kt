@@ -25,16 +25,22 @@ internal class QualitySpool(
     private var lastRead: Long? = null
     private var queued: ArrayDeque<File>? = null
 
+    private fun nodeOptions(text: String) = JsonParser.parseString(text).asJsonObject.apply {
+        remove("app")
+        remove("service")
+    }
+
     @Synchronized
     fun configure(text: String) {
-        val request = JsonParser.parseString(text).asJsonObject
+        val request = nodeOptions(text)
         if (request.get("enabled").asBoolean) {
             check(request.get("key").asString.matches(Regex("[a-f0-9]{64}")))
-            val changed = !options.exists() || options.readText() != text
+            val stored = request.toString()
+            val changed = !options.exists() || options.readText() != stored
             if (enabled && changed) keepPending(ending = true)
             source.configure(request)
             try {
-                if (changed) save(options, text)
+                if (changed) save(options, stored)
             } catch (e: Exception) {
                 source.configure(off())
                 throw e
@@ -64,7 +70,11 @@ internal class QualitySpool(
         if (!enabled) return
         val now = clock()
         if (!ending && lastRead?.let { now - it in 0 until 30_000L } == true) return
-        source.configure(JsonParser.parseString(options.readText()).asJsonObject)
+        val text = options.readText()
+        val request = nodeOptions(text)
+        val stored = request.toString()
+        if (text != stored) save(options, stored)
+        source.configure(request)
         keepPending(ending)
     }
 

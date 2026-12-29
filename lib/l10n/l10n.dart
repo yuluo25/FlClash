@@ -9534,7 +9534,7 @@ abstract class AppLocalizations {
   /// No description provided for @speedTestTitle.
   ///
   /// In en, this message translates to:
-  /// **'Deep speed test'**
+  /// **'Active test'**
   String get speedTestTitle;
 
   /// No description provided for @speedNodes.
@@ -9564,13 +9564,13 @@ abstract class AppLocalizations {
   /// No description provided for @speedQuickHint.
   ///
   /// In en, this message translates to:
-  /// **'Five small requests per target. Headers and handshakes still use data.'**
+  /// **'Up to 5 small requests per target.'**
   String get speedQuickHint;
 
   /// No description provided for @speedDeepHint.
   ///
   /// In en, this message translates to:
-  /// **'Tests one target at a time. Upload and download data share one limit. Protocol overhead and retries use additional data.'**
+  /// **'Measures request time and upload and download speeds.'**
   String get speedDeepHint;
 
   /// No description provided for @speedEndpoint.
@@ -9579,29 +9579,11 @@ abstract class AppLocalizations {
   /// **'Speed test site'**
   String get speedEndpoint;
 
-  /// No description provided for @speedService.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional service'**
-  String get speedService;
-
-  /// No description provided for @speedParallel.
-  ///
-  /// In en, this message translates to:
-  /// **'Concurrent probes'**
-  String get speedParallel;
-
   /// No description provided for @speedFamily.
   ///
   /// In en, this message translates to:
-  /// **'Target IP version'**
+  /// **'Test site IP version'**
   String get speedFamily;
-
-  /// No description provided for @speedFamilyHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Applies to the destination. Automatic mode may leave its IP version unknown.'**
-  String get speedFamilyHint;
 
   /// No description provided for @speedInvalidUrl.
   ///
@@ -9614,12 +9596,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use an authorized server supporting GET /__down and POST /__up.'**
   String get speedEndpointHint;
-
-  /// No description provided for @speedServiceHint.
-  ///
-  /// In en, this message translates to:
-  /// **'One extra HEAD request per target. Leave empty to skip.'**
-  String get speedServiceHint;
 
   /// No description provided for @speedBudget.
   ///
@@ -9654,7 +9630,7 @@ abstract class AppLocalizations {
   /// No description provided for @speedConfirmHint.
   ///
   /// In en, this message translates to:
-  /// **'Only proceed if this server permits speed tests. Synthetic data will pass through the selected nodes.'**
+  /// **'Test data passes through the selected nodes. Handshakes, headers and retransmissions use additional data.'**
   String get speedConfirmHint;
 
   /// No description provided for @speedRunning.
@@ -9690,7 +9666,7 @@ abstract class AppLocalizations {
   /// No description provided for @speedChanged.
   ///
   /// In en, this message translates to:
-  /// **'The network or configuration changed. Start a new test to compare current routes.'**
+  /// **'The proxy configuration or network changed. These results are out of date.'**
   String get speedChanged;
 
   /// No description provided for @speedStopped.
@@ -9738,14 +9714,8 @@ abstract class AppLocalizations {
   /// No description provided for @speedReach.
   ///
   /// In en, this message translates to:
-  /// **'Reachable'**
+  /// **'Done'**
   String get speedReach;
-
-  /// No description provided for @speedTarget.
-  ///
-  /// In en, this message translates to:
-  /// **'Service'**
-  String get speedTarget;
 
   /// No description provided for @speedComparison.
   ///
@@ -9774,25 +9744,19 @@ abstract class AppLocalizations {
   /// No description provided for @speedShortHint.
   ///
   /// In en, this message translates to:
-  /// **'Brief transfers give approximate rates. Increase the sample size to verify.'**
-  String get speedShortHint;
+  /// **'{direction} took less than 1 second. The speed is approximate.'**
+  String speedShortHint(Object direction);
 
   /// No description provided for @speedSmallRequest.
   ///
   /// In en, this message translates to:
-  /// **'Small requests'**
+  /// **'Small requests completed / attempted'**
   String get speedSmallRequest;
-
-  /// No description provided for @speedDefinition.
-  ///
-  /// In en, this message translates to:
-  /// **'Latency is the median request time. Jitter is P90 minus the median. Retransmission counts only local TCP bytes sent again to the first peer.'**
-  String get speedDefinition;
 
   /// No description provided for @speedUnknownFamily.
   ///
   /// In en, this message translates to:
-  /// **'IP unverified'**
+  /// **'Unknown IP version'**
   String get speedUnknownFamily;
 
   /// No description provided for @speedUncalibrated.
@@ -9822,20 +9786,14 @@ abstract class AppLocalizations {
   /// No description provided for @speedRouteFailure.
   ///
   /// In en, this message translates to:
-  /// **'This route or IP version was unavailable.'**
+  /// **'Could not establish the test route'**
   String get speedRouteFailure;
 
   /// No description provided for @speedBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'The test server rejected or did not complete the request.'**
+  /// **'HTTP request failed'**
   String get speedBadResponse;
-
-  /// No description provided for @speedServiceNote.
-  ///
-  /// In en, this message translates to:
-  /// **'An HTTP response shows reachability only. A restricted response does not imply access.'**
-  String get speedServiceNote;
 
   /// No description provided for @speedConfirmed.
   ///
@@ -9849,16 +9807,10 @@ abstract class AppLocalizations {
   /// **'Choose nodes'**
   String get speedChoose;
 
-  /// No description provided for @speedSortHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a column to sort or reverse its order.'**
-  String get speedSortHint;
-
   /// No description provided for @speedCandidateHint.
   ///
   /// In en, this message translates to:
-  /// **'The quickest successful nodes that fit the budget are selected. Review your choices before starting.'**
+  /// **'Select nodes to test further'**
   String get speedCandidateHint;
 
   /// No description provided for @speedProgress.
@@ -9867,17 +9819,143 @@ abstract class AppLocalizations {
   /// **'Test progress'**
   String get speedProgress;
 
-  /// No description provided for @speedLowLatency.
-  ///
-  /// In en, this message translates to:
-  /// **'Lowest latency'**
-  String get speedLowLatency;
-
   /// No description provided for @speedToggleLayout.
   ///
   /// In en, this message translates to:
   /// **'Result layout'**
   String get speedToggleLayout;
+
+  /// No description provided for @speedLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get speedLatency;
+
+  /// No description provided for @speedCountUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'requests'**
+  String get speedCountUnit;
+
+  /// No description provided for @speedNoRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'No test results yet'**
+  String get speedNoRecords;
+
+  /// No description provided for @speedDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Test details'**
+  String get speedDetails;
+
+  /// No description provided for @speedRoundComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare this run'**
+  String get speedRoundComparison;
+
+  /// No description provided for @speedHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Past tests'**
+  String get speedHistory;
+
+  /// No description provided for @speedRequestTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Request time'**
+  String get speedRequestTime;
+
+  /// No description provided for @speedVariation.
+  ///
+  /// In en, this message translates to:
+  /// **'Request jitter'**
+  String get speedVariation;
+
+  /// No description provided for @speedRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Done / tried'**
+  String get speedRequests;
+
+  /// No description provided for @speedTcpSent.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP data sent'**
+  String get speedTcpSent;
+
+  /// No description provided for @speedTcpResent.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP data retransmitted'**
+  String get speedTcpResent;
+
+  /// No description provided for @speedUploadTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload size and time'**
+  String get speedUploadTime;
+
+  /// No description provided for @speedDownloadTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Download size and time'**
+  String get speedDownloadTime;
+
+  /// No description provided for @speedTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Test time'**
+  String get speedTime;
+
+  /// No description provided for @speedRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Entire run'**
+  String get speedRound;
+
+  /// No description provided for @speedTested.
+  ///
+  /// In en, this message translates to:
+  /// **'Tested'**
+  String get speedTested;
+
+  /// No description provided for @speedClearRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear test results?'**
+  String get speedClearRecords;
+
+  /// No description provided for @speedClearRecordsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete test results for all nodes and keep passive records.'**
+  String get speedClearRecordsHint;
+
+  /// No description provided for @speedDnsFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS lookup failed'**
+  String get speedDnsFailure;
+
+  /// No description provided for @speedConnectionFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed'**
+  String get speedConnectionFailure;
+
+  /// No description provided for @speedTlsFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'TLS handshake failed'**
+  String get speedTlsFailure;
+
+  /// No description provided for @speedIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Test incomplete'**
+  String get speedIncomplete;
 
   /// No description provided for @speedStopOnExit.
   ///
@@ -9888,32 +9966,44 @@ abstract class AppLocalizations {
   /// No description provided for @qualityTitle.
   ///
   /// In en, this message translates to:
-  /// **'Line quality'**
+  /// **'Node quality'**
   String get qualityTitle;
 
   /// No description provided for @qualityRecord.
   ///
   /// In en, this message translates to:
-  /// **'Record line quality'**
+  /// **'Record node quality'**
   String get qualityRecord;
 
   /// No description provided for @qualityPrivacy.
   ///
   /// In en, this message translates to:
-  /// **'Local only, for 7 days. Monitors existing connections without test traffic.'**
+  /// **'Records stay on this device for up to 7 days. Turning off recording keeps existing records.'**
   String get qualityPrivacy;
 
   /// No description provided for @qualityEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No everyday samples yet'**
+  /// **'No records for this period'**
   String get qualityEmpty;
+
+  /// No description provided for @qualityEmptyTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another period or view active test results.'**
+  String get qualityEmptyTip;
 
   /// No description provided for @qualityError.
   ///
   /// In en, this message translates to:
-  /// **'Quality recording or storage failed. Try again.'**
+  /// **'Could not collect or save data. Try again.'**
   String get qualityError;
+
+  /// No description provided for @qualityMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String qualityMinutes(int count);
 
   /// No description provided for @qualityFive.
   ///
@@ -9942,8 +10032,8 @@ abstract class AppLocalizations {
   /// No description provided for @qualityTrend.
   ///
   /// In en, this message translates to:
-  /// **'Line history'**
-  String get qualityTrend;
+  /// **'{metric} trend'**
+  String qualityTrend(String metric);
 
   /// No description provided for @qualityRTT.
   ///
@@ -9951,40 +10041,88 @@ abstract class AppLocalizations {
   /// **'TCP latency'**
   String get qualityRTT;
 
+  /// No description provided for @qualitySpread.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency spread'**
+  String get qualitySpread;
+
   /// No description provided for @qualityResent.
   ///
   /// In en, this message translates to:
-  /// **'Send retransmission'**
+  /// **'Outbound retransmissions'**
   String get qualityResent;
+
+  /// No description provided for @qualityRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Retransmit rate'**
+  String get qualityRatio;
+
+  /// No description provided for @qualityBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Retransmitted'**
+  String get qualityBytes;
+
+  /// No description provided for @qualityShortRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend rate'**
+  String get qualityShortRatio;
+
+  /// No description provided for @qualityShortBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Resent'**
+  String get qualityShortBytes;
+
+  /// No description provided for @qualitySent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get qualitySent;
 
   /// No description provided for @qualityMissing.
   ///
   /// In en, this message translates to:
-  /// **'No valid sample'**
+  /// **'No samples'**
   String get qualityMissing;
 
   /// No description provided for @qualityNonTcp.
   ///
   /// In en, this message translates to:
-  /// **'TCP does not apply'**
+  /// **'No TCP data for this protocol'**
   String get qualityNonTcp;
+
+  /// No description provided for @qualityUnpaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent and retransmitted bytes cannot be paired. Only retransmitted bytes are shown.'**
+  String get qualityUnpaired;
 
   /// No description provided for @qualityRaw.
   ///
   /// In en, this message translates to:
-  /// **'Uncalibrated · bytes only'**
+  /// **'Uncalibrated. Only retransmitted bytes are shown.'**
   String get qualityRaw;
+
+  /// No description provided for @qualityShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Total retransmitted on the shared connection'**
+  String get qualityShared;
 
   /// No description provided for @qualityIdle.
   ///
   /// In en, this message translates to:
-  /// **'No data sent'**
+  /// **'No valid send samples for this period'**
   String get qualityIdle;
 
   /// No description provided for @qualitySamples.
   ///
   /// In en, this message translates to:
-  /// **'RTT samples'**
+  /// **'Latency samples'**
   String get qualitySamples;
 
   /// No description provided for @qualityFailed.
@@ -9993,10 +10131,16 @@ abstract class AppLocalizations {
   /// **'Failed connections'**
   String get qualityFailed;
 
+  /// No description provided for @qualityFailedRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failure rate'**
+  String get qualityFailedRate;
+
   /// No description provided for @qualityAbnormal.
   ///
   /// In en, this message translates to:
-  /// **'Unexpected closes'**
+  /// **'Abrupt closes'**
   String get qualityAbnormal;
 
   /// No description provided for @qualityTimeouts.
@@ -10005,220 +10149,82 @@ abstract class AppLocalizations {
   /// **'Timeouts'**
   String get qualityTimeouts;
 
+  /// No description provided for @qualityCount.
+  ///
+  /// In en, this message translates to:
+  /// **'×'**
+  String get qualityCount;
+
   /// No description provided for @qualityAttempts.
   ///
   /// In en, this message translates to:
-  /// **'Failed attempts / total'**
+  /// **'Dial failures / attempts'**
   String get qualityAttempts;
 
-  /// No description provided for @qualityProxy.
+  /// No description provided for @qualityOutcomes.
   ///
   /// In en, this message translates to:
-  /// **'Proxied'**
-  String get qualityProxy;
+  /// **'Failed connections / total'**
+  String get qualityOutcomes;
 
-  /// No description provided for @qualityDirect.
+  /// No description provided for @qualityTraffic.
   ///
   /// In en, this message translates to:
-  /// **'Managed direct'**
-  String get qualityDirect;
-
-  /// No description provided for @qualityNodes.
-  ///
-  /// In en, this message translates to:
-  /// **'Node profiles'**
-  String get qualityNodes;
-
-  /// No description provided for @qualityMultiple.
-  ///
-  /// In en, this message translates to:
-  /// **'Multiple lines'**
-  String get qualityMultiple;
-
-  /// No description provided for @qualityEvents.
-  ///
-  /// In en, this message translates to:
-  /// **'Events'**
-  String get qualityEvents;
-
-  /// No description provided for @qualityNetwork.
-  ///
-  /// In en, this message translates to:
-  /// **'New network period'**
-  String get qualityNetwork;
-
-  /// No description provided for @qualitySwitched.
-  ///
-  /// In en, this message translates to:
-  /// **'Node switched'**
-  String get qualitySwitched;
-
-  /// No description provided for @qualityGap.
-  ///
-  /// In en, this message translates to:
-  /// **'Missed observations'**
-  String get qualityGap;
-
-  /// No description provided for @qualityStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Manual test started'**
-  String get qualityStart;
-
-  /// No description provided for @qualityEnd.
-  ///
-  /// In en, this message translates to:
-  /// **'Manual test ended'**
-  String get qualityEnd;
-
-  /// No description provided for @qualityFocus.
-  ///
-  /// In en, this message translates to:
-  /// **'Focus on an app or site'**
-  String get qualityFocus;
-
-  /// No description provided for @qualityFocusHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional process or package name and domain. Only matching events are marked when metadata is available.'**
-  String get qualityFocusHint;
-
-  /// No description provided for @qualityBadDomain.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a domain without a scheme or path.'**
-  String get qualityBadDomain;
+  /// **'Bytes retransmitted / bytes sent'**
+  String get qualityTraffic;
 
   /// No description provided for @qualityClear.
   ///
   /// In en, this message translates to:
-  /// **'Clear line history'**
+  /// **'Clear daily records'**
   String get qualityClear;
 
   /// No description provided for @qualityClearHint.
   ///
   /// In en, this message translates to:
-  /// **'Delete all recorded samples and events on this device? Recording settings are kept.'**
+  /// **'Clear local statistics for all nodes and keep active test records.'**
   String get qualityClearHint;
 
-  /// No description provided for @qualityDiagnosis.
+  /// No description provided for @qualityCleared.
   ///
   /// In en, this message translates to:
-  /// **'Diagnostics'**
-  String get qualityDiagnosis;
-
-  /// No description provided for @qualityStability.
-  ///
-  /// In en, this message translates to:
-  /// **'Stable minutes'**
-  String get qualityStability;
+  /// **'Daily records cleared'**
+  String get qualityCleared;
 
   /// No description provided for @qualityCoverage.
   ///
   /// In en, this message translates to:
-  /// **'Measured minutes'**
+  /// **'Minutes with data'**
   String get qualityCoverage;
 
-  /// No description provided for @qualityPeak.
+  /// No description provided for @qualitySpans.
   ///
   /// In en, this message translates to:
-  /// **'Evenings with issues · 19–22'**
-  String get qualityPeak;
+  /// **'Intervals with data'**
+  String get qualitySpans;
 
-  /// No description provided for @qualityRecurrent.
+  /// No description provided for @qualityInterval.
   ///
   /// In en, this message translates to:
-  /// **'Repeated evening degradation'**
-  String get qualityRecurrent;
+  /// **'Chart interval'**
+  String get qualityInterval;
 
-  /// No description provided for @qualityNotice.
+  /// No description provided for @qualityP95.
   ///
   /// In en, this message translates to:
-  /// **'Line quality declined for two minutes. Tap to review.'**
-  String get qualityNotice;
-
-  /// No description provided for @qualityLocal.
-  ///
-  /// In en, this message translates to:
-  /// **'Direct and proxied traffic degraded together. Check the local network.'**
-  String get qualityLocal;
-
-  /// No description provided for @qualityShared.
-  ///
-  /// In en, this message translates to:
-  /// **'Multiple affected nodes share a TCP entry.'**
-  String get qualityShared;
-
-  /// No description provided for @qualityUnknown.
-  ///
-  /// In en, this message translates to:
-  /// **'Sustained issue. The cause is unclear.'**
-  String get qualityUnknown;
-
-  /// No description provided for @qualityNormal.
-  ///
-  /// In en, this message translates to:
-  /// **'No sustained issue detected'**
-  String get qualityNormal;
+  /// **'Interval latency P95'**
+  String get qualityP95;
 
   /// No description provided for @qualityInsufficient.
   ///
   /// In en, this message translates to:
-  /// **'More samples needed'**
+  /// **'Not enough samples'**
   String get qualityInsufficient;
-
-  /// No description provided for @qualityMute.
-  ///
-  /// In en, this message translates to:
-  /// **'Mute for 1 hour'**
-  String get qualityMute;
-
-  /// No description provided for @qualityResume.
-  ///
-  /// In en, this message translates to:
-  /// **'Resume alerts'**
-  String get qualityResume;
-
-  /// No description provided for @qualityDefinition.
-  ///
-  /// In en, this message translates to:
-  /// **'Latency is the median of interval RTT averages. Jitter is P90 minus median. Retransmission covers local sends to the TCP peer only.'**
-  String get qualityDefinition;
-
-  /// No description provided for @qualityRule.
-  ///
-  /// In en, this message translates to:
-  /// **'Only active minutes count. Two consecutive abnormal minutes trigger an alert. Network changes and manual tests are excluded.'**
-  String get qualityRule;
-
-  /// No description provided for @qualityLastTest.
-  ///
-  /// In en, this message translates to:
-  /// **'Last manual test'**
-  String get qualityLastTest;
-
-  /// No description provided for @speedHigher.
-  ///
-  /// In en, this message translates to:
-  /// **'Longer is better'**
-  String get speedHigher;
-
-  /// No description provided for @speedLower.
-  ///
-  /// In en, this message translates to:
-  /// **'Shorter is better'**
-  String get speedLower;
-
-  /// No description provided for @speedDirectWarning.
-  ///
-  /// In en, this message translates to:
-  /// **'DIRECT is selected. Sites can see your direct IP address.'**
-  String get speedDirectWarning;
 
   /// No description provided for @speedEntryFamily.
   ///
   /// In en, this message translates to:
-  /// **'TCP entry address family'**
+  /// **'TCP peer IP version'**
   String get speedEntryFamily;
 
   /// No description provided for @speedPartial.
@@ -10230,68 +10236,260 @@ abstract class AppLocalizations {
   /// No description provided for @qualityCompare.
   ///
   /// In en, this message translates to:
-  /// **'Matched and unmarked connections'**
+  /// **'Compare nodes'**
   String get qualityCompare;
-
-  /// No description provided for @qualityMatched.
-  ///
-  /// In en, this message translates to:
-  /// **'Matched failures'**
-  String get qualityMatched;
-
-  /// No description provided for @qualityUnmarked.
-  ///
-  /// In en, this message translates to:
-  /// **'Unmarked failures'**
-  String get qualityUnmarked;
-
-  /// No description provided for @qualityCompareHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Compares the same node, network and minute. Unmarked traffic can include unknown apps or sites.'**
-  String get qualityCompareHint;
-
-  /// No description provided for @qualityConcentrated.
-  ///
-  /// In en, this message translates to:
-  /// **'More failures among matched connections. Check the app or service separately.'**
-  String get qualityConcentrated;
-
-  /// No description provided for @qualityNoConcentration.
-  ///
-  /// In en, this message translates to:
-  /// **'No clear concentration of failures'**
-  String get qualityNoConcentration;
-
-  /// No description provided for @qualityLimits.
-  ///
-  /// In en, this message translates to:
-  /// **'Per minute, at least 2 failed connections and 25% failures, 2 abnormal closes, 3% retransmission on 32 KiB or more, or RTT at least twice the baseline and 50 ms higher.'**
-  String get qualityLimits;
-
-  /// No description provided for @qualityIncidents.
-  ///
-  /// In en, this message translates to:
-  /// **'Sustained issues'**
-  String get qualityIncidents;
 
   /// No description provided for @qualityNoTracking.
   ///
   /// In en, this message translates to:
-  /// **'Recording off. Tap to set up.'**
+  /// **'Daily recording is off'**
   String get qualityNoTracking;
+
+  /// No description provided for @qualityStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Core is not running'**
+  String get qualityStopped;
+
+  /// No description provided for @qualityHistoryOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only existing records are shown.'**
+  String get qualityHistoryOnly;
+
+  /// No description provided for @qualityDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily records'**
+  String get qualityDaily;
+
+  /// No description provided for @qualityActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active tests'**
+  String get qualityActive;
+
+  /// No description provided for @qualityBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch test'**
+  String get qualityBatch;
+
+  /// No description provided for @qualityPicker.
+  ///
+  /// In en, this message translates to:
+  /// **'View node'**
+  String get qualityPicker;
+
+  /// No description provided for @qualitySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by node or protocol'**
+  String get qualitySearch;
+
+  /// No description provided for @qualityNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching nodes'**
+  String get qualityNoMatch;
+
+  /// No description provided for @qualityNoNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'No proxy nodes'**
+  String get qualityNoNodes;
+
+  /// No description provided for @qualityNoNodesTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a profile with proxy nodes to view their data.'**
+  String get qualityNoNodesTip;
+
+  /// No description provided for @qualityGlossary.
+  ///
+  /// In en, this message translates to:
+  /// **'Metric definitions'**
+  String get qualityGlossary;
+
+  /// No description provided for @qualitySettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording settings'**
+  String get qualitySettings;
+
+  /// No description provided for @qualityScope.
+  ///
+  /// In en, this message translates to:
+  /// **'What gets recorded'**
+  String get qualityScope;
+
+  /// No description provided for @qualityScopeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Records node names, connection counts, bytes and timings. The content you access is never recorded.'**
+  String get qualityScopeHint;
+
+  /// No description provided for @qualityDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get qualityDetails;
+
+  /// No description provided for @qualityConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection details'**
+  String get qualityConnections;
+
+  /// No description provided for @qualityDistribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency distribution'**
+  String get qualityDistribution;
+
+  /// No description provided for @qualityMedian.
+  ///
+  /// In en, this message translates to:
+  /// **'Median'**
+  String get qualityMedian;
+
+  /// No description provided for @qualityMaxMean.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak interval mean'**
+  String get qualityMaxMean;
+
+  /// No description provided for @qualityFewPeriods.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency spread requires at least 5 valid intervals'**
+  String get qualityFewPeriods;
+
+  /// No description provided for @qualityBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous interval'**
+  String get qualityBefore;
+
+  /// No description provided for @qualityAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Next interval'**
+  String get qualityAfter;
+
+  /// No description provided for @qualityCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse readings'**
+  String get qualityCollapse;
+
+  /// No description provided for @qualityStartTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time'**
+  String get qualityStartTime;
+
+  /// No description provided for @qualityNoOutcomes.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection records'**
+  String get qualityNoOutcomes;
+
+  /// No description provided for @qualityShortOutcomes.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed / conns'**
+  String get qualityShortOutcomes;
+
+  /// No description provided for @qualityShortAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed / dials'**
+  String get qualityShortAttempts;
+
+  /// No description provided for @qualityRecordInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses existing connections through this node. Records stay on this device for up to 7 days. No extra test requests are sent. Direct connections and active tests are excluded.'**
+  String get qualityRecordInfo;
+
+  /// No description provided for @qualityDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'Round-trip time from this device to the TCP peer. If TCP terminates at the relay’s entry point, latency is measured only to that point. Each chart point shows the average for one interval. The number above is the median of those averages.'**
+  String get qualityDefinition;
+
+  /// No description provided for @qualitySpreadInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency spread is P90 − P50 across interval averages. It requires at least 5 valid intervals. P95 requires 20.'**
+  String get qualitySpreadInfo;
+
+  /// No description provided for @qualityResentInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Retransmitted bytes are bytes this device sent again. The retransmit rate is the ratio of retransmitted bytes to sent bytes in the same set of valid samples. It does not measure packet loss on downloads. Only raw counts are shown on uncalibrated platforms.'**
+  String get qualityResentInfo;
+
+  /// No description provided for @qualityFailedInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Only connections with a final outcome count toward the failure rate. Each dial attempt counts separately. A successful proxy connection does not guarantee that the request will complete.'**
+  String get qualityFailedInfo;
+
+  /// No description provided for @qualityClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeouts and abrupt closes'**
+  String get qualityClose;
+
+  /// No description provided for @qualityCloseInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeouts can occur during connection setup or forwarding. They may already count as failed connections or abrupt closes. Do not add the three counts together.'**
+  String get qualityCloseInfo;
+
+  /// No description provided for @qualityTestInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'The test connects to the speed test site through the selected node. Request time includes connection setup, the TLS handshake and receipt of a small response. The result is the median time of completed requests. Request jitter is P90 − P50 and requires at least 3 completed requests.'**
+  String get qualityTestInfo;
+
+  /// No description provided for @qualityTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload and download'**
+  String get qualityTransfer;
+
+  /// No description provided for @qualityTransferInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Each direction shows the median speed from up to three rounds. The test payload excludes handshakes and request headers.'**
+  String get qualityTransferInfo;
+
+  /// No description provided for @qualityIntervalInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'The time shown is the interval assigned to the record. It may be later than the event itself.'**
+  String get qualityIntervalInfo;
+
+  /// No description provided for @qualityGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Samples and missing values'**
+  String get qualityGap;
+
+  /// No description provided for @qualityGapInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'0 means the recorded value was zero. A dash (—) means the metric was not measured or calibrated, lacks samples or is unavailable for this protocol. The chart leaves gaps where data is missing and draws no line across them.'**
+  String get qualityGapInfo;
 
   /// No description provided for @speedTargets.
   ///
   /// In en, this message translates to:
   /// **'Test targets'**
   String get speedTargets;
-
-  /// No description provided for @speedRateNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Rates are median values from up to three rounds. Less than one second of transfer time in either direction counts as a short sample.'**
-  String get speedRateNote;
 }
 
 class _AppLocalizationsDelegate

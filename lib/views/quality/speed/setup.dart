@@ -15,6 +15,7 @@ class SpeedSetup extends StatefulWidget {
     required this.nodes,
     required this.query,
     required this.node,
+    this.mode,
     required this.repeat,
     required this.candidates,
     required this.onStart,
@@ -23,6 +24,7 @@ class SpeedSetup extends StatefulWidget {
   final List<Proxy> nodes;
   final String query;
   final String? node;
+  final SpeedMode? mode;
   final SpeedRun? repeat;
   final SpeedFamily? candidates;
   final ValueChanged<SpeedPlan> onStart;
@@ -39,20 +41,22 @@ class _SpeedSetupState extends State<SpeedSetup> {
   late final _previous = widget.repeat?.plan;
   late SpeedMode _mode = widget.candidates != null
       ? SpeedMode.deep
-      : _previous?.mode ?? SpeedMode.quick;
-  late SpeedNetwork _network = switch ((
-    _previous?.network,
-    widget.candidates,
-  )) {
-    (SpeedNetwork.both, SpeedFamily.v4) => SpeedNetwork.v4,
-    (SpeedNetwork.both, SpeedFamily.v6) => SpeedNetwork.v6,
+      : _previous?.mode ?? widget.mode ?? SpeedMode.quick;
+  late final _initialNetwork = switch (widget.candidates) {
+    SpeedFamily.v4 => SpeedNetwork.v4,
+    SpeedFamily.v6 => SpeedNetwork.v6,
     _ => _previous?.network ?? SpeedNetwork.automatic,
   };
+  late SpeedNetwork _network = _initialNetwork;
+  SpeedFamily? get _candidates =>
+      _mode == SpeedMode.deep &&
+          _network == _initialNetwork &&
+          _endpoint == _previous?.endpoint
+      ? widget.candidates
+      : null;
   late String _endpoint = _previous?.endpoint ?? speedDefaultEndpoint;
-  late String? _service = _previous?.serviceUrl;
   late int _budget = _previous?.budgetMb ?? 30;
   late int _sample = _previous?.sampleMb ?? 3;
-  late int _parallel = _previous?.parallel ?? 4;
   late final int _spent = widget.candidates != null
       ? widget.repeat!.charged
       : 0;
@@ -67,12 +71,12 @@ class _SpeedSetupState extends State<SpeedSetup> {
   void initState() {
     super.initState();
     _list = sheetScrollController(context);
-    if (widget.candidates case final family?) {
-      _selected.addAll(speedCandidates(widget.repeat!, family));
-    } else if (_previous != null) {
-      _selected.addAll(_previous.nodes);
-    } else if (widget.node != null) {
-      _selected.add(widget.node!);
+    if (widget.candidates == null) {
+      if (_previous != null) {
+        _selected.addAll(_previous.nodes);
+      } else if (widget.node != null) {
+        _selected.add(widget.node!);
+      }
     }
     _filter();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -97,7 +101,6 @@ class _SpeedSetupState extends State<SpeedSetup> {
   void _filter() {
     final byName = {for (final node in widget.nodes) node.name: node};
     _selected.retainAll(byName.keys);
-    // Keep the node from the context menu and the quick shortlist in sight.
     final ordered = _selected.isEmpty
         ? widget.nodes
         : [
@@ -128,8 +131,6 @@ class _SpeedSetupState extends State<SpeedSetup> {
         mode: _mode,
         network: _network,
         endpoint: _endpoint,
-        serviceUrl: _service,
-        parallel: _parallel,
         sampleMb: _sample,
         budgetMb: _budget,
         spentBytes: _spent,
@@ -137,47 +138,41 @@ class _SpeedSetupState extends State<SpeedSetup> {
     );
   }
 
-  Future<void> _editUrl({required bool service}) async {
+  Future<void> _editUrl() async {
     final l = context.appLocalizations;
     final value = await dialogs.showCommonDialog<String>(
       context: context,
       child: InputDialog(
-        title: service ? l.speedService : l.speedEndpoint,
+        title: l.speedEndpoint,
         labelText: l.url,
-        hintText: service ? 'https://…' : speedDefaultEndpoint,
-        resetValue: service ? '' : speedDefaultEndpoint,
+        hintText: speedDefaultEndpoint,
+        resetValue: speedDefaultEndpoint,
         keyboardType: TextInputType.url,
         inputFormatters: TextInputLimits.limit(TextInputLimits.url),
-        value: service ? _service ?? '' : _endpoint,
+        value: _endpoint,
         selectAll: true,
         validator: (raw) {
           final value = raw?.trim() ?? '';
-          if (service && value.isEmpty) return null;
           return validSpeedUrl(value) ? null : l.speedInvalidUrl;
         },
       ),
     );
     if (!mounted || value == null) return;
-    setState(() {
-      if (service) {
-        _service = value.trim().isEmpty ? null : value.trim();
-      } else {
-        _endpoint = value.trim();
-      }
-    });
+    setState(() => _endpoint = value.trim());
   }
 
   Widget _node(Proxy proxy) {
     final name = proxy.name;
     final first = proxy == _visible.first;
     final selected = _selected.contains(name);
-    final family = widget.candidates;
+    final family = _candidates;
     final requested = _previous?.network == SpeedNetwork.automatic
         ? SpeedFamily.auto
         : family;
-    final sample = family == null || requested == null
+    final reading = family == null || requested == null
         ? null
-        : widget.repeat?.reading((node: name, family: requested))?.result;
+        : widget.repeat?.reading((node: name, family: requested));
+    final sample = reading?.successful == true ? reading?.result : null;
     final detail = sample?.latencyMs == null || sample?.family != family
         ? proxy.type
         : '${proxy.type} · ${sample!.latencyMs!.round()} ms';
@@ -204,7 +199,7 @@ class _SpeedSetupState extends State<SpeedSetup> {
                     Text(
                       name,
                       key: first ? _firstNode : null,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyle.subheadline.of(
                         context,
@@ -250,7 +245,7 @@ class _SpeedSetupState extends State<SpeedSetup> {
             child: Text(all ? l.cancelSelectAll : l.selectAll),
           ),
         ),
-        if (widget.candidates case final family?)
+        if (_candidates case final family?)
           SpeedNote('${speedFamilyLabel(l, family)} · ${l.speedCandidateHint}'),
         if (_visible.isEmpty)
           SpeedNote(l.noData)
@@ -260,7 +255,13 @@ class _SpeedSetupState extends State<SpeedSetup> {
               final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
               final columns = width >= 288 * scale ? 2 : 1;
               final rows = (_visible.length / columns).ceil();
-              final extent = math.max(54.0, 36 * scale + 14);
+              final measure = MeasureScope.of(context);
+              final extent = math.max(
+                64.0,
+                2 * measure.textHeight(AppTextStyle.subheadline) +
+                    measure.textHeight(AppTextStyle.caption1) +
+                    16,
+              );
               final maxRows = wide
                   ? 8
                   : widget.query.isEmpty
@@ -321,13 +322,7 @@ class _SpeedSetupState extends State<SpeedSetup> {
             SpeedOption(
               title: l.speedEndpoint,
               value: Uri.parse(_endpoint).authority,
-              onPressed: () => _editUrl(service: false),
-              edit: true,
-            ),
-            SpeedOption(
-              title: l.speedService,
-              value: _service == null ? l.none : Uri.parse(_service!).authority,
-              onPressed: () => _editUrl(service: true),
+              onPressed: _editUrl,
               edit: true,
             ),
             SpeedChoice(
@@ -337,19 +332,9 @@ class _SpeedSetupState extends State<SpeedSetup> {
               label: (value) => speedNetworkName(l, value),
               onChanged: (value) => setState(() => _network = value),
             ),
-            if (quick)
-              SpeedChoice<int>(
-                title: l.speedParallel,
-                items: const [1, 2, 4],
-                value: _parallel,
-                label: (value) => '$value',
-                onChanged: (value) => setState(() => _parallel = value),
-              ),
           ],
         ),
-        SpeedNote(l.speedFamilyHint),
         if (_endpoint != speedDefaultEndpoint) SpeedNote(l.speedEndpointHint),
-        if (_service != null) SpeedNote(l.speedServiceHint),
       ],
     );
   }
@@ -375,14 +360,13 @@ class _SpeedSetupState extends State<SpeedSetup> {
           label: (value) => '$value MB',
           onChanged: (value) => setState(() => _budget = value),
         ),
-        if (_mode == SpeedMode.deep)
-          SpeedChoice<int>(
-            title: l.speedSample,
-            items: const [3, 12, 48],
-            value: _sample,
-            label: (value) => '$value MB',
-            onChanged: (value) => setState(() => _sample = value),
-          ),
+        SpeedChoice<int>(
+          title: l.speedSample,
+          items: const [3, 12, 48],
+          value: _sample,
+          label: (value) => '$value MB',
+          onChanged: (value) => setState(() => _sample = value),
+        ),
         Text(
           '${speedAmount(_planned)} / $_budget MB',
           style: AppTextStyle.title3
@@ -415,7 +399,11 @@ class _SpeedSetupState extends State<SpeedSetup> {
         final settings = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
-          children: [_options(), _budgetCard(), if (wide) button],
+          children: [
+            _options(),
+            if (_mode == SpeedMode.deep) _budgetCard(),
+            if (wide) button,
+          ],
         );
         final bottom = context.bottomInset + context.listInsets.margin;
         final content = SingleChildScrollView(
@@ -452,18 +440,4 @@ class _SpeedSetupState extends State<SpeedSetup> {
       },
     );
   }
-}
-
-Iterable<String> speedCandidates(SpeedRun run, SpeedFamily family) {
-  final cap = run.plan.sampleMb * speedMegabyte;
-  final slots = math.max(0, (run.plan.budget - run.charged) ~/ cap);
-  final valid =
-      run.readings
-          .where((r) => r.successful && r.result!.family == family)
-          .toList()
-        ..sort((a, b) {
-          final delta = a.result!.latencyMs!.compareTo(b.result!.latencyMs!);
-          return delta == 0 ? a.target.node.compareTo(b.target.node) : delta;
-        });
-  return valid.map((r) => r.target.node).toSet().take(slots);
 }

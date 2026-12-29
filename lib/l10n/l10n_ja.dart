@@ -5198,7 +5198,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mitmTrustNotGenerated => '未生成';
 
   @override
-  String get speedTestTitle => '詳細な速度テスト';
+  String get speedTestTitle => 'アクティブテスト';
 
   @override
   String get speedNodes => 'テスト対象';
@@ -5213,25 +5213,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get speedDeep => '詳細テスト';
 
   @override
-  String get speedQuickHint => '各対象に小さな要求を5回送ります。接続とヘッダーにも通信量が発生します。';
+  String get speedQuickHint => '対象ごとに小さなリクエストを最大 5 回送信します。';
 
   @override
-  String get speedDeepHint => '1件ずつ測定します。上りと下りの合計が上限です。通信制御や再送は別途データを消費します。';
+  String get speedDeepHint => 'リクエスト時間と上り・下りの速度を測定します。';
 
   @override
   String get speedEndpoint => 'テストサイト';
 
   @override
-  String get speedService => '対象サービス（任意）';
-
-  @override
-  String get speedParallel => '同時テスト数';
-
-  @override
-  String get speedFamily => '宛先 IP バージョン';
-
-  @override
-  String get speedFamilyHint => '対象の宛先に適用します。自動では IP バージョンが不明な場合があります。';
+  String get speedFamily => 'テスト先の IP バージョン';
 
   @override
   String get speedInvalidUrl => '認証情報、クエリ、フラグメントを含まない HTTPS URL を入力してください。';
@@ -5239,9 +5230,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get speedEndpointHint =>
       'GET /__down と POST /__up に対応し、利用許可のあるサーバーを指定してください。';
-
-  @override
-  String get speedServiceHint => '各対象に HEAD 要求を1回追加します。空欄でスキップします。';
 
   @override
   String get speedBudget => '転送量の上限';
@@ -5260,7 +5248,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get speedConfirmHint =>
-      '測定が許可されたサイトでのみ続行してください。選択したノード経由でテストデータを送受信します。';
+      '選択したノードでデータを送受信します。ハンドシェイク、ヘッダー、再送には別途通信量が発生します。';
 
   @override
   String get speedRunning => 'テスト中…';
@@ -5278,7 +5266,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get speedContinue => '詳細テストの対象を選択';
 
   @override
-  String get speedChanged => 'ネットワークまたは設定が変わりました。再度テストして現在の経路を比較してください。';
+  String get speedChanged => 'プロキシ設定またはネットワークが変わったため、この結果は無効です。';
 
   @override
   String get speedStopped => '停止しました。完了した結果は保持されます。';
@@ -5302,10 +5290,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get speedRetransmit => '再送';
 
   @override
-  String get speedReach => '疎通';
-
-  @override
-  String get speedTarget => 'サービス';
+  String get speedReach => '完了';
 
   @override
   String get speedComparison => '今回の比較';
@@ -5320,17 +5305,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get speedShort => '短時間の測定';
 
   @override
-  String get speedShortHint => '短時間の転送速度は目安です。データ量を増やして再確認できます。';
+  String speedShortHint(Object direction) {
+    return '$direction の所要時間は 1 秒未満のため、速度は参考値です。';
+  }
 
   @override
-  String get speedSmallRequest => '小さいリクエスト';
+  String get speedSmallRequest => '小リクエストの完了数 / 試行数';
 
   @override
-  String get speedDefinition =>
-      '遅延は要求時間の中央値、ジッターは P90 と中央値の差です。再送率は最初の TCP 接続先へ再送したバイトの割合です。';
-
-  @override
-  String get speedUnknownFamily => 'IP 未確認';
+  String get speedUnknownFamily => 'IP バージョン不明';
 
   @override
   String get speedUncalibrated => 'この環境では未校正';
@@ -5345,13 +5328,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get speedUnreadable => '有効な測定値が得られませんでした。';
 
   @override
-  String get speedRouteFailure => 'この経路または IP バージョンは使用できません。';
+  String get speedRouteFailure => 'テスト経路を確立できませんでした';
 
   @override
-  String get speedBadResponse => 'テストサイトが要求を拒否したか、完了できませんでした。';
-
-  @override
-  String get speedServiceNote => 'HTTP 応答は到達できたことのみを示します。利用できるとは限りません。';
+  String get speedBadResponse => 'HTTP リクエストに失敗しました';
 
   @override
   String get speedConfirmed => '許可してテスト';
@@ -5360,37 +5340,105 @@ class AppLocalizationsJa extends AppLocalizations {
   String get speedChoose => 'ノードを選択';
 
   @override
-  String get speedSortHint => '見出しをタップして並べ替え、再度タップして逆順にします。';
-
-  @override
-  String get speedCandidateHint => '上限内で遅延の小さい成功ノードを選択しました。開始前に確認してください。';
+  String get speedCandidateHint => '続けてテストするノードを選択';
 
   @override
   String get speedProgress => 'テスト進捗';
 
   @override
-  String get speedLowLatency => '最小遅延';
+  String get speedToggleLayout => '結果の表示';
 
   @override
-  String get speedToggleLayout => '結果の表示';
+  String get speedLatency => '時間';
+
+  @override
+  String get speedCountUnit => '回';
+
+  @override
+  String get speedNoRecords => 'テスト記録はまだありません';
+
+  @override
+  String get speedDetails => 'テストの詳細';
+
+  @override
+  String get speedRoundComparison => '今回の結果を比較';
+
+  @override
+  String get speedHistory => '過去のテスト';
+
+  @override
+  String get speedRequestTime => 'リクエスト時間';
+
+  @override
+  String get speedVariation => '時間のばらつき';
+
+  @override
+  String get speedRequests => '完了 / 試行';
+
+  @override
+  String get speedTcpSent => 'TCP 送信量';
+
+  @override
+  String get speedTcpResent => 'TCP 再送量';
+
+  @override
+  String get speedUploadTime => '上りの量と時間';
+
+  @override
+  String get speedDownloadTime => '下りの量と時間';
+
+  @override
+  String get speedTime => 'テスト日時';
+
+  @override
+  String get speedRound => '全体';
+
+  @override
+  String get speedTested => '測定済み';
+
+  @override
+  String get speedClearRecords => 'テスト記録を消去しますか？';
+
+  @override
+  String get speedClearRecordsHint => '全ノードのテスト結果を削除し、日常の記録は残します。';
+
+  @override
+  String get speedDnsFailure => 'DNS 解決に失敗しました';
+
+  @override
+  String get speedConnectionFailure => '接続に失敗しました';
+
+  @override
+  String get speedTlsFailure => 'TLS ハンドシェイクに失敗しました';
+
+  @override
+  String get speedIncomplete => 'テスト未完了';
 
   @override
   String get speedStopOnExit => 'このページを離れるとテストは停止します。';
 
   @override
-  String get qualityTitle => '回線品質';
+  String get qualityTitle => 'ノードの品質';
 
   @override
-  String get qualityRecord => '回線品質を記録';
+  String get qualityRecord => 'ノードの品質を記録';
 
   @override
-  String get qualityPrivacy => '既存の接続を測定し、端末に7日間保存します。テスト通信は行いません。';
+  String get qualityPrivacy => 'この端末に最長 7 日間保存します。記録をオフにしても既存の記録は残ります。';
 
   @override
-  String get qualityEmpty => '通常の通信データはまだありません';
+  String get qualityEmpty => 'この期間の記録はありません';
 
   @override
-  String get qualityError => '記録または保存できません。再試行してください。';
+  String get qualityEmptyTip => '別の期間を選ぶか、アクティブテストの結果をご覧ください。';
+
+  @override
+  String get qualityError => 'データの収集または保存に失敗しました。もう一度お試しください。';
+
+  @override
+  String qualityMinutes(int count) {
+    return '$count分';
+  }
 
   @override
   String get qualityFive => '5分';
@@ -5405,31 +5453,60 @@ class AppLocalizationsJa extends AppLocalizations {
   String get qualityWeek => '7日間';
 
   @override
-  String get qualityTrend => '回線の推移';
+  String qualityTrend(String metric) {
+    return '$metricの推移';
+  }
 
   @override
   String get qualityRTT => 'TCP 遅延';
 
   @override
-  String get qualityResent => '送信再送';
+  String get qualitySpread => '遅延のばらつき';
 
   @override
-  String get qualityMissing => '有効な測定なし';
+  String get qualityResent => '送信時の再送';
 
   @override
-  String get qualityNonTcp => 'TCP 対象外';
+  String get qualityRatio => '送信時の再送率';
 
   @override
-  String get qualityRaw => '未校正・バイト数のみ';
+  String get qualityBytes => '送信時の再送量';
 
   @override
-  String get qualityIdle => '送信データなし';
+  String get qualityShortRatio => '再送率';
 
   @override
-  String get qualitySamples => 'RTT 標本';
+  String get qualityShortBytes => '再送量';
+
+  @override
+  String get qualitySent => '送信量';
+
+  @override
+  String get qualityMissing => 'サンプルなし';
+
+  @override
+  String get qualityNonTcp => 'このプロトコルには TCP データがありません';
+
+  @override
+  String get qualityUnpaired => '送信と再送のカウンターを対応付けられないため、再送バイト数のみ表示します。';
+
+  @override
+  String get qualityRaw => '未校正のため、再送バイト数のみ表示します。';
+
+  @override
+  String get qualityShared => '共有接続の総再送量';
+
+  @override
+  String get qualityIdle => 'この期間に有効な送信サンプルはありません';
+
+  @override
+  String get qualitySamples => '遅延サンプル';
 
   @override
   String get qualityFailed => '接続失敗';
+
+  @override
+  String get qualityFailedRate => '接続失敗率';
 
   @override
   String get qualityAbnormal => '異常切断';
@@ -5438,151 +5515,182 @@ class AppLocalizationsJa extends AppLocalizations {
   String get qualityTimeouts => 'タイムアウト';
 
   @override
-  String get qualityAttempts => '失敗 / 試行';
+  String get qualityCount => '回';
 
   @override
-  String get qualityProxy => 'プロキシ';
+  String get qualityAttempts => 'ダイヤル失敗数 / 試行回数';
 
   @override
-  String get qualityDirect => '管理対象の直接接続';
+  String get qualityOutcomes => '接続失敗数 / 総接続数';
 
   @override
-  String get qualityNodes => 'ノード別記録';
+  String get qualityTraffic => '再送バイト数 / 送信バイト数';
 
   @override
-  String get qualityMultiple => '複数の回線';
+  String get qualityClear => '日常の記録を消去';
 
   @override
-  String get qualityEvents => 'イベント';
+  String get qualityClearHint => '全ノードのローカル統計を消去します。アクティブテストの記録は残ります。';
 
   @override
-  String get qualityNetwork => 'ネットワーク期間変更';
+  String get qualityCleared => '日常の記録を消去しました';
 
   @override
-  String get qualitySwitched => 'ノード切替';
+  String get qualityCoverage => '記録時間（分）';
 
   @override
-  String get qualityGap => '欠測';
+  String get qualitySpans => '記録のある区間';
 
   @override
-  String get qualityStart => '手動テスト開始';
+  String get qualityInterval => 'グラフの間隔';
 
   @override
-  String get qualityEnd => '手動テスト終了';
+  String get qualityP95 => '区間遅延の P95';
 
   @override
-  String get qualityFocus => 'アプリ・サイトの指定';
+  String get qualityInsufficient => 'サンプル不足';
 
   @override
-  String get qualityFocusHint =>
-      'プロセス名またはパッケージ名とドメインは任意です。既知の情報で一致した場合のみ印を付けます。';
-
-  @override
-  String get qualityBadDomain => 'スキームやパスを除いたドメインを入力してください。';
-
-  @override
-  String get qualityClear => '回線履歴を消去';
-
-  @override
-  String get qualityClearHint => '端末の測定値とイベントをすべて削除しますか？設定は残ります。';
-
-  @override
-  String get qualityDiagnosis => '診断';
-
-  @override
-  String get qualityStability => '安定した時間の割合';
-
-  @override
-  String get qualityCoverage => '有効な分数';
-
-  @override
-  String get qualityPeak => '異常があった夜・19〜22時';
-
-  @override
-  String get qualityRecurrent => '夜間に繰り返す低下';
-
-  @override
-  String get qualityNotice => '回線が2分間低下しました。タップして確認。';
-
-  @override
-  String get qualityLocal => '直接接続とプロキシで同時に低下。ローカル回線を確認してください。';
-
-  @override
-  String get qualityShared => '複数の異常ノードが同じ TCP 入口を共有しています。';
-
-  @override
-  String get qualityUnknown => '低下が続いています。原因は不明です。';
-
-  @override
-  String get qualityNormal => '継続的な異常なし';
-
-  @override
-  String get qualityInsufficient => 'データ不足';
-
-  @override
-  String get qualityMute => '1時間ミュート';
-
-  @override
-  String get qualityResume => '通知を再開';
-
-  @override
-  String get qualityDefinition =>
-      '遅延は区間平均 RTT の中央値、揺らぎは P90 との差。再送は TCP 相手への送信のみです。';
-
-  @override
-  String get qualityRule => '有効な通信がある分だけ集計。異常が2分続くと通知。回線切替と手動テスト中は除外。';
-
-  @override
-  String get qualityLastTest => '前回の手動テスト';
-
-  @override
-  String get speedHigher => '長いほど良好';
-
-  @override
-  String get speedLower => '短いほど良好';
-
-  @override
-  String get speedDirectWarning => 'DIRECT が選択されています。サイトには直接接続の IP アドレスが見えます。';
-
-  @override
-  String get speedEntryFamily => 'TCP 入口のアドレスファミリ';
+  String get speedEntryFamily => 'TCP 接続先の IP バージョン';
 
   @override
   String get speedPartial => '一部完了';
 
   @override
-  String get qualityCompare => '一致した接続と未分類の接続';
+  String get qualityCompare => 'ノード比較';
 
   @override
-  String get qualityMatched => '一致した接続の失敗';
+  String get qualityNoTracking => '日常の記録はオフです';
 
   @override
-  String get qualityUnmarked => '未分類の接続の失敗';
+  String get qualityStopped => 'コアは停止中です';
 
   @override
-  String get qualityCompareHint =>
-      '同じノード、ネットワーク、分で比較します。未分類には不明なアプリやサイトも含まれます。';
+  String get qualityHistoryOnly => '既存の記録のみ表示します。';
 
   @override
-  String get qualityConcentrated => '一致した接続で失敗が集中しています。アプリやサイトを個別に確認してください。';
+  String get qualityDaily => '日常の記録';
 
   @override
-  String get qualityNoConcentration => '一致した接続に失敗の集中はありません';
+  String get qualityActive => 'アクティブテスト';
 
   @override
-  String get qualityLimits =>
-      '1 分あたり接続失敗が 2 回以上かつ 25% 以上、異常切断 2 回以上、32 KiB 以上で再送 3% 以上、または RTT が基準の 2 倍以上かつ 50 ms 以上増加。';
+  String get qualityBatch => '一括テスト';
 
   @override
-  String get qualityIncidents => '継続的な異常';
+  String get qualityPicker => 'ノードを表示';
 
   @override
-  String get qualityNoTracking => '記録はオフです。タップして設定します。';
+  String get qualitySearch => 'ノード名またはプロトコルで検索';
+
+  @override
+  String get qualityNoMatch => '一致するノードはありません';
+
+  @override
+  String get qualityNoNodes => 'プロキシノードがありません';
+
+  @override
+  String get qualityNoNodesTip => 'プロキシノードを含むプロファイルを選択してからご覧ください。';
+
+  @override
+  String get qualityGlossary => '指標の説明';
+
+  @override
+  String get qualitySettings => '記録設定';
+
+  @override
+  String get qualityScope => '記録範囲';
+
+  @override
+  String get qualityScopeHint => 'ノード名、接続回数、バイト数、所要時間を記録します。通信内容は記録しません。';
+
+  @override
+  String get qualityDetails => 'データ詳細';
+
+  @override
+  String get qualityConnections => '接続の詳細';
+
+  @override
+  String get qualityDistribution => '遅延の分布';
+
+  @override
+  String get qualityMedian => '中央値';
+
+  @override
+  String get qualityMaxMean => '区間平均の最大値';
+
+  @override
+  String get qualityFewPeriods => '有効な区間が 5 つ未満のため、ばらつきは計算できません';
+
+  @override
+  String get qualityBefore => '前の区間';
+
+  @override
+  String get qualityAfter => '次の区間';
+
+  @override
+  String get qualityCollapse => '測定値を折りたたむ';
+
+  @override
+  String get qualityStartTime => '開始時刻';
+
+  @override
+  String get qualityNoOutcomes => '接続記録はありません';
+
+  @override
+  String get qualityShortOutcomes => '失敗 / 接続';
+
+  @override
+  String get qualityShortAttempts => '失敗 / ダイヤル';
+
+  @override
+  String get qualityRecordInfo =>
+      'このノードを経由する実際の接続を集計し、端末内に最長 7 日間保存します。追加のテスト通信は発生しません。直接接続とアクティブテストは集計から除外します。';
+
+  @override
+  String get qualityDefinition =>
+      'この端末と TCP 接続先との往復時間です。中継サーバーの入口で TCP 接続が終端する場合、測定範囲はその入口までです。グラフの各点は区間ごとの平均値で、上の数値はそれらの中央値です。';
+
+  @override
+  String get qualitySpreadInfo =>
+      '区間ごとの平均遅延から P90 − P50 を求めます。ばらつきの計算には 5 区間以上、P95 の表示には 20 区間以上の有効なデータが必要です。';
+
+  @override
+  String get qualityResentInfo =>
+      '再送量はこの端末が再送したバイト数です。再送率は同じ有効サンプルの再送バイト数を送信バイト数で割った値で、下りのパケット損失率を示すものではありません。未校正のプラットフォームでは実測カウントのみを表示します。';
+
+  @override
+  String get qualityFailedInfo =>
+      '接続の成否が確定したものだけを集計します。ダイヤルは試行ごとに数えます。プロキシ接続に成功しても、その後のリクエストが完了するとは限りません。';
+
+  @override
+  String get qualityClose => 'タイムアウトと異常切断';
+
+  @override
+  String get qualityCloseInfo =>
+      'タイムアウトは接続の確立中や転送中に発生し、接続失敗や異常切断にも含まれることがあります。この 3 項目は合算できません。';
+
+  @override
+  String get qualityTestInfo =>
+      '選択したノード経由で速度テストサイトにアクセスします。所要時間には接続の確立、TLS ハンドシェイク、小さな応答の受信を含みます。完了したリクエストの所要時間の中央値を表示します。3 件以上完了すると、ばらつきとして P90 − P50 を表示します。';
+
+  @override
+  String get qualityTransfer => 'アップロードとダウンロード';
+
+  @override
+  String get qualityTransferInfo =>
+      '方向ごとに最大 3 回の測定速度の中央値を取ります。テストのペイロードにハンドシェイクやリクエストヘッダーは含みません。';
+
+  @override
+  String get qualityIntervalInfo => '表示時刻は記録が属する区間を示すため、実際の発生時刻より遅くなる場合があります。';
+
+  @override
+  String get qualityGap => 'サンプルと欠測値';
+
+  @override
+  String get qualityGapInfo =>
+      '0 は実際にゼロを記録したことを示します。— は未測定、未校正、サンプル不足、またはプロトコルが指標に対応していないことを示します。グラフでは欠測区間を空白にし、その前後を線で結びません。';
 
   @override
   String get speedTargets => 'テスト対象数';
-
-  @override
-  String get speedRateNote =>
-      '速度は最大 3 回の中央値です。上りまたは下りの合計転送時間が 1 秒未満の場合は短時間のサンプルと表示します。';
 }

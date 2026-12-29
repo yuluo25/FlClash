@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:fl_clash/core/api/core_api.dart';
 import 'package:fl_clash/core/api/dto.dart';
 import 'package:fl_clash/core/api/errors.dart';
+import 'package:fl_clash/models/custom_proxy_names.dart';
 import 'package:flutter/foundation.dart';
 
 const speedMegabyte = 1000000;
@@ -42,7 +43,6 @@ class SpeedPlan {
     required this.mode,
     this.network = SpeedNetwork.automatic,
     this.endpoint = speedDefaultEndpoint,
-    this.serviceUrl,
     this.parallel = 4,
     this.budgetMb = 30,
     this.sampleMb = 3,
@@ -53,7 +53,6 @@ class SpeedPlan {
   final SpeedMode mode;
   final SpeedNetwork network;
   final String endpoint;
-  final String? serviceUrl;
   final int parallel;
   final int budgetMb;
   final int sampleMb;
@@ -66,7 +65,9 @@ class SpeedPlan {
 
   bool get canRun =>
       nodes.isNotEmpty &&
-      !nodes.contains('') &&
+      nodes.every(
+        (n) => n.trim().isNotEmpty && !reservedCustomProxyNames.contains(n),
+      ) &&
       parallel >= 1 &&
       parallel <= 4 &&
       sampleMb >= 1 &&
@@ -74,21 +75,34 @@ class SpeedPlan {
       budgetMb > 0 &&
       spentBytes >= 0 &&
       plannedBytes <= budget &&
-      validSpeedUrl(endpoint) &&
-      (serviceUrl == null || validSpeedUrl(serviceUrl!));
+      validSpeedUrl(endpoint);
 
   SpeedRequest request(SpeedTarget target) => SpeedRequest(
     proxy: target.node,
     family: target.family,
     mode: mode,
     endpoint: endpoint,
-    serviceUrl: serviceUrl,
     maxBytes: cap,
     timeout: Duration(seconds: mode == SpeedMode.quick ? 15 : 45),
   );
 }
 
 enum SpeedStop { cancelled, networkChanged, disconnected, budget }
+
+extension SpeedSamples on SpeedResult {
+  bool get hasAttempts => attempts > 0 && samples >= 0 && samples <= attempts;
+  bool get hasLatency =>
+      hasAttempts &&
+      samples > 0 &&
+      latencyMs?.isFinite == true &&
+      latencyMs! >= 0;
+  bool get shortUpload =>
+      shortSample && uploadBytes > 0 && (uploadMs == null || uploadMs! < 1000);
+  bool get shortDownload =>
+      shortSample &&
+      downloadBytes > 0 &&
+      (downloadMs == null || downloadMs! < 1000);
+}
 
 @immutable
 class SpeedReading {
@@ -98,67 +112,89 @@ class SpeedReading {
   final SpeedResult? result;
   final String? failure;
 
-  String? get error => failure ?? result?.error;
-  bool get shortTransfer {
-    final measurement = result;
-    return measurement != null &&
-        measurement.shortSample &&
-        (measurement.downloadBytes > 0 || measurement.uploadBytes > 0);
+  SpeedFamily get family => target.family == SpeedFamily.auto
+      ? result?.family ?? target.family
+      : target.family;
+  String? get error {
+    final sample = result;
+    if (failure != null) return failure;
+    if (sample == null) return 'noData';
+    if (sample.error != null) return sample.error;
+    if (!sample.hasLatency || sample.samples != sample.attempts) {
+      return 'incomplete';
+    }
+    return null;
   }
 
-  bool get successful =>
-      error == null && result?.latencyMs != null && result!.samples > 0;
+  bool get shortTransfer =>
+      result?.shortUpload == true || result?.shortDownload == true;
+  bool get successful => error == null;
+  bool get partial {
+    final sample = result;
+    return !successful &&
+        sample != null &&
+        ((sample.hasAttempts && sample.samples > 0) ||
+            sample.downloadBytes > 0 ||
+            sample.uploadBytes > 0);
+  }
 }
 
-typedef _Stamp = ({int epoch, int version, int network});
+typedef SpeedStamp = ({int epoch, int version, int network});
+typedef SpeedValidator = SpeedStop? Function(SpeedResult?);
 
 class SpeedRun {
-  SpeedRun(this.plan, {this.validate}) {
+  SpeedRun(this.plan, {SpeedValidator? validate}) : _validate = validate {
     if (!plan.canRun) {
       throw ArgumentError('invalid speed test plan');
     }
   }
 
   final SpeedPlan plan;
-  final SpeedStop? Function(SpeedResult?)? validate;
   final DateTime started = DateTime.now();
-  final _abort = Completer<void>();
+  SpeedValidator? _validate;
+  Completer<void>? _abort;
   final _readings = <SpeedTarget, SpeedReading>{};
   final _busy = <SpeedTarget>{};
-  final _latest = <String, SpeedResult>{};
-  _Stamp? _stamp;
+  SpeedStamp? _stamp;
   int _next = 0;
   int _reserved = 0;
-  int _used = 0;
+  int? _confirmedBytes;
   bool _began = false;
   bool _finished = false;
   SpeedStop? _stop;
 
-  late final targets = [
+  late final targets = List<SpeedTarget>.unmodifiable([
     for (final node in plan.nodes)
       for (final family in plan.network.families) (node: node, family: family),
-  ];
+  ]);
 
   int get completed => _readings.length;
-  int get used => _used + plan.spentBytes;
-  int get charged => used + _reserved;
+  int? get confirmedBytes => _confirmedBytes;
+  int get used => _confirmedBytes ?? 0;
+  int get charged => plan.spentBytes + used + _reserved;
+  bool get unconfirmed => _reserved > 0;
+  SpeedStamp? get stamp => _stamp;
   SpeedStop? get stop => _stop;
   bool get finished => _finished;
 
   Iterable<SpeedReading> get readings => _readings.values;
-  SpeedResult? latest(String node) => _latest[node];
   SpeedReading? reading(SpeedTarget target) => _readings[target];
+  List<SpeedReading> readingsFor(String node) => [
+    for (final family in plan.network.families)
+      ?reading((node: node, family: family)),
+  ];
   bool busy(SpeedTarget target) => _busy.contains(target);
 
   void cancel([SpeedStop reason = SpeedStop.cancelled]) {
-    if (_finished || _abort.isCompleted) return;
+    if (_finished || _stop != null) return;
     _stop = reason;
-    _abort.complete();
+    _abort?.complete();
   }
 
   Future<void> execute(CoreApi api, VoidCallback changed) async {
     if (_began) throw StateError('speed test already started');
     _began = true;
+    _abort = Completer<void>();
     final workers = plan.mode == SpeedMode.deep ? 1 : plan.parallel;
     try {
       await Future.wait([
@@ -167,13 +203,15 @@ class SpeedRun {
       ]);
     } finally {
       _finished = true;
+      _abort = null;
+      _validate = null;
       changed();
     }
   }
 
   Future<void> _worker(CoreApi api, VoidCallback changed) async {
-    while (!_abort.isCompleted && _next < targets.length) {
-      if (validate?.call(null) case final reason?) {
+    while (_stop == null && _next < targets.length) {
+      if (_validate?.call(null) case final reason?) {
         cancel(reason);
         break;
       }
@@ -189,7 +227,6 @@ class SpeedRun {
         final reading = await _probe(api, target);
         if (reading != null) {
           _readings[target] = reading;
-          if (reading.successful) _latest[target.node] = reading.result!;
         }
       } finally {
         _busy.remove(target);
@@ -202,7 +239,7 @@ class SpeedRun {
     try {
       final result = await api.testSpeed(
         plan.request(target),
-        abort: _abort.future,
+        abort: _abort!.future,
       );
       // An unacknowledged request keeps its reservation, even on cancellation.
       if (result.usedBytes < 0 || result.usedBytes > plan.cap) {
@@ -210,9 +247,9 @@ class SpeedRun {
         return null;
       }
       _reserved -= plan.cap;
-      _used += result.usedBytes;
-      if (_abort.isCompleted) return null;
-      if (validate?.call(result) case final reason?) {
+      _confirmedBytes = used + result.usedBytes;
+      if (_stop != null) return null;
+      if (_validate?.call(result) case final reason?) {
         cancel(reason);
         return null;
       }
@@ -227,18 +264,31 @@ class SpeedRun {
         return null;
       }
       if (target.family != SpeedFamily.auto && result.family != target.family) {
-        return SpeedReading(target, failure: result.error ?? 'route');
+        return SpeedReading(
+          target,
+          result: result.family == SpeedFamily.auto ? result : null,
+          failure: result.error ?? 'route',
+        );
+      }
+      if (result.error == null &&
+          plan.mode == SpeedMode.deep &&
+          (result.uploadBytes <= 0 ||
+              result.downloadBytes <= 0 ||
+              result.downloadBps == null ||
+              result.uploadBps == null)) {
+        return SpeedReading(target, result: result, failure: 'incomplete');
       }
       return SpeedReading(target, result: result);
     } on CoreMethodException catch (error) {
       if (error.isCoreUnavailable) cancel(SpeedStop.disconnected);
-      if (_abort.isCompleted) return null;
+      if (error.code == 'networkChanged') cancel(SpeedStop.networkChanged);
+      if (_stop != null) return null;
       return SpeedReading(target, failure: error.code);
     } on TimeoutException {
-      if (_abort.isCompleted) return null;
+      if (_stop != null) return null;
       return SpeedReading(target, failure: 'timeout');
     } catch (_) {
-      if (_abort.isCompleted) return null;
+      if (_stop != null) return null;
       return SpeedReading(target, failure: 'probe');
     }
   }

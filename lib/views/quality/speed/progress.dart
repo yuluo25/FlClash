@@ -46,9 +46,10 @@ class SpeedProgress extends ConsumerWidget {
                     value: '$count / ${plan.count}',
                     child: LinearProgressIndicator(value: ratio),
                   ),
-                  SpeedNote(
-                    '${l.speedUsed} · ${speedAmount(run.used)} / ${plan.budgetMb} MB',
-                  ),
+                  if (plan.mode == SpeedMode.deep)
+                    SpeedNote(
+                      '${l.speedUsed} · ${speedAmount(run.used + plan.spentBytes)} / ${plan.budgetMb} MB',
+                    ),
                   SpeedNote(l.speedStopOnExit),
                   FilledButton(
                     onPressed: () => run.cancel(),
@@ -105,11 +106,7 @@ class _ProgressRow extends StatelessWidget {
         ? active
               ? l.inProgress
               : l.speedQueued
-        : reading!.successful
-        ? l.speedFinished
-        : (reading!.result?.samples ?? 0) > 0
-        ? l.speedPartial
-        : l.delayFailed;
+        : speedStatus(l, reading) ?? l.speedFinished;
     return Card(
       inert: true,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

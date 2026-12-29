@@ -3,280 +3,468 @@ import 'dart:math' as math;
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/quality/history.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-enum QualityMetric {
-  delay,
-  retransmit,
-  failures;
-
-  double? value(LineStats stats) => switch (this) {
-    delay => stats.mean,
-    retransmit => stats.fraction == null ? null : stats.fraction! * 100,
-    failures => stats.outcomes == 0 ? null : stats.failed.toDouble(),
-  };
-
-  String label(AppLocalizations l) => switch (this) {
-    delay => l.delay,
-    retransmit => l.speedRetransmit,
-    failures => l.connectionsFailed,
-  };
-
-  String format(double? value) {
-    if (value == null) return '—';
-    return switch (this) {
-      delay => qualityMillis(value),
-      retransmit => '${value.toStringAsFixed(2)}%',
-      failures => value.round().toString(),
-    };
-  }
-}
-
-String qualityMillis(double? ms) =>
-    ms == null ? '—' : '${ms.toStringAsFixed(ms < 10 ? 1 : 0)} ms';
-
-String qualityRatio(double? value) =>
-    value == null ? '—' : '${(value * 100).toStringAsFixed(2)}%';
-
-String qualityTime(int stamp, {bool day = false}) {
-  final date = DateTime.fromMillisecondsSinceEpoch(stamp);
-  return day ? date.showFull.substring(5, 16) : date.showTime;
-}
+import 'details.dart';
+import 'metrics.dart';
+import 'plot.dart';
+import 'summary.dart';
 
 class QualityChart extends StatefulWidget {
-  const QualityChart({super.key, required this.history});
+  const QualityChart({
+    super.key,
+    required this.history,
+    required this.node,
+    required this.metric,
+    required this.onMetric,
+  });
 
   final QualityHistory history;
+  final String node;
+  final QualityMetric? metric;
+  final ValueChanged<QualityMetric> onMetric;
 
   @override
   State<QualityChart> createState() => _QualityChartState();
 }
 
 class _QualityChartState extends State<QualityChart> {
-  QualityMetric _metric = QualityMetric.delay;
+  late QualitySeries _series = _buildSeries();
   int? _selection;
+
+  LineStats get _stats => widget.history.proxy;
+  QualityMetric get _metric => widget.metric ?? _stats.initialMetric;
+  QualitySeries _buildSeries() =>
+      QualitySeries(widget.history, _metric, _stats.useBytes);
 
   @override
   void didUpdateWidget(QualityChart oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.history.query != oldWidget.history.query ||
-        (_selection ?? widget.history.start) < widget.history.start) {
-      _selection = null;
-    } else if (_selection case final at?) {
-      final h = widget.history;
-      _selection = h.query.window.bin(h.now, at);
+    if (oldWidget.history == widget.history &&
+        oldWidget.metric == widget.metric) {
+      return;
     }
+    _series = _buildSeries();
+    _selection = oldWidget.history.query == widget.history.query
+        ? _rebase(_selection)
+        : null;
   }
 
-  void _select(double fraction) {
-    final h = widget.history;
-    final bins = h.query.window.length ~/ h.query.window.step;
-    final at =
-        h.start +
-        ((bins - 1) * fraction.clamp(0, 1)).round() * h.query.window.step;
-    if (at != _selection) setState(() => _selection = at);
+  int? _rebase(int? stamp) {
+    if (stamp == null || stamp < _series.first || stamp > widget.history.now) {
+      return null;
+    }
+    return _series.window.bin(widget.history.now, stamp);
+  }
+
+  Future<void> _details() async {
+    final query = widget.history.query;
+    final chosen = await pushNestedPage<int>(
+      context,
+      QualityDetails(node: widget.node, series: _series, selected: _selection),
+    );
+    if (!mounted || chosen == null || query != widget.history.query) return;
+    if (_metric == QualityMetric.spread) widget.onMetric(QualityMetric.delay);
+    setState(() => _selection = _rebase(chosen));
+  }
+
+  String _missing(AppLocalizations l) {
+    if (_metric == QualityMetric.failures) return l.qualityNoOutcomes;
+    return switch (_stats.missing) {
+      'nonTcp' => l.qualityNonTcp,
+      'idle' when _metric == QualityMetric.retransmit => l.qualityIdle,
+      _ => l.qualityMissing,
+    };
+  }
+
+  String? _note(AppLocalizations l) {
+    if (_stats.missing == 'nonTcp' && _stats.samples == 0) {
+      return l.qualityNonTcp;
+    }
+    if (_metric != QualityMetric.retransmit || !_series.raw) return null;
+    return switch (_stats.missing) {
+      'shared' => l.qualityShared,
+      'uncalibrated' => l.qualityRaw,
+      _ => l.qualityUnpaired,
+    };
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    final h = widget.history;
-    final window = h.query.window;
-    final last = h.start + window.length - window.step;
-    final at = _selection ?? h.trend.lastOrNull?.at ?? last;
-    final current = h.trend.where((v) => v.at == at).lastOrNull;
-    final proxy = current == null ? null : _metric.value(current.proxy);
-    final direct = current == null ? null : _metric.value(current.direct);
-    final date = window.length >= const Duration(days: 1).inMilliseconds;
-    final colors = context.colorScheme;
-    final caption = AppTextStyle.caption1.of(context);
-    final proxyText = '${l.qualityProxy}  ${_metric.format(proxy)}';
-    final directText = '${l.qualityDirect}  ${_metric.format(direct)}';
-    final selected = qualityTime(at, day: date);
-    String inspect(int stamp) {
-      final point = h.trend.where((v) => v.at == stamp).lastOrNull;
-      final left = point == null ? null : _metric.value(point.proxy);
-      final right = point == null ? null : _metric.value(point.direct);
-      return '${qualityTime(stamp, day: date)}, ${l.qualityProxy} ${_metric.format(left)}, '
-          '${l.qualityDirect} ${_metric.format(right)}';
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 10,
+    final spread = _metric == QualityMetric.spread;
+    final unit = _metric.unit(l, _series.raw);
+    final title = spread
+        ? l.qualityDistribution
+        : l.qualityTrend(_metric.label(l, _series.raw));
+    return QualityPanel(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 16),
       children: [
-        SegmentedControl<QualityMetric>(
-          segments: [for (final m in QualityMetric.values) (m, m.label(l))],
-          value: _metric,
-          onChanged: (m) => setState(() => _metric = m),
-        ),
-        Wrap(
-          spacing: 14,
-          runSpacing: 4,
-          children: [
-            Text(selected, style: caption),
-            Text(proxyText, style: caption.copyWith(color: colors.primary)),
-            Text(directText, style: caption.copyWith(color: colors.warning)),
+        for (final row in const [
+          [QualityMetric.delay, QualityMetric.spread, QualityMetric.retransmit],
+          [
+            QualityMetric.failures,
+            QualityMetric.timeouts,
+            QualityMetric.abnormal,
           ],
-        ),
-        Semantics(
-          label: _metric.label(l),
-          value: '$selected, $proxyText, $directText',
-          increasedValue: at == last ? null : inspect(at + window.step),
-          decreasedValue: at == h.start ? null : inspect(at - window.step),
-          onIncrease: at == last
-              ? null
-              : () => setState(() => _selection = at + window.step),
-          onDecrease: at == h.start
-              ? null
-              : () => setState(() => _selection = at - window.step),
-          child: WidthBuilder(
-            builder: (context, width) {
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapDown: (p) => _select(p.localPosition.dx / width),
-                onHorizontalDragUpdate: (p) =>
-                    _select(p.localPosition.dx / width),
-                child: SizedBox(
-                  height: 130,
-                  child: QualityPlot(history: h, metric: _metric, selected: at),
+        ])
+          Row(
+            children: [
+              for (final item in row)
+                Expanded(
+                  child: _MetricCell(
+                    metric: item,
+                    raw: _series.raw,
+                    stats: _stats,
+                    selected: _metric == item,
+                    onSelect: widget.onMetric,
+                  ),
                 ),
-              );
-            },
+            ],
+          ),
+        if (_note(l) case final note? when _series.readings.isNotEmpty)
+          QualityNote(note),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    text: title,
+                    style: AppTextStyle.headline.of(context),
+                    children: [
+                      if (!spread)
+                        TextSpan(
+                          text: '  ($unit)',
+                          style: AppTextStyle.footnote.of(context),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              Flexible(
+                fit: FlexFit.loose,
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    onPressed: _details,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 3,
+                      children: [
+                        Flexible(child: Text(l.qualityDetails)),
+                        const GlyphIcon(AppGlyphs.chevronForward, size: 15),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(qualityTime(h.start, day: date), style: caption),
-            Text(qualityTime(h.now, day: date), style: caption),
-          ],
-        ),
+        if (_series.readings.isEmpty)
+          SizedBox(height: 130, child: Center(child: QualityNote(_missing(l))))
+        else if (spread)
+          _Distribution(stats: _stats)
+        else
+          _Timeline(
+            series: _series,
+            selection: _selection,
+            onChanged: (stamp) => _selection = stamp,
+          ),
       ],
     );
   }
 }
 
-class QualityPlot extends StatelessWidget {
-  const QualityPlot({
-    super.key,
-    required this.history,
-    this.metric = QualityMetric.delay,
-    this.selected,
+class _MetricCell extends StatelessWidget {
+  const _MetricCell({
+    required this.metric,
+    required this.raw,
+    required this.stats,
+    required this.selected,
+    required this.onSelect,
   });
 
-  final QualityHistory history;
   final QualityMetric metric;
-  final int? selected;
+  final LineStats stats;
+  final bool raw;
+  final bool selected;
+  final ValueChanged<QualityMetric> onSelect;
 
   @override
   Widget build(BuildContext context) {
+    final l = context.appLocalizations;
     final c = context.colorScheme;
-    return RepaintBoundary(
-      child: CustomPaint(
-        painter: _TrendPainter(
-          history,
-          metric,
-          selected,
-          c.primary,
-          c.warning,
-          c.onSurfaceVariant,
+    final name = metric.label(l, raw);
+    final text = metric.format(l, metric.value(stats, raw, summary: true), raw);
+    final at = text.lastIndexOf(' ');
+    final color = selected ? c.primary : c.onSurface;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: name,
+      value: text,
+      excludeSemantics: true,
+      onTap: () => onSelect(metric),
+      child: PressSurface(
+        shape: AppShape.md,
+        fill: selected ? c.primary.withValues(alpha: .07) : Colors.transparent,
+        padding: const EdgeInsets.all(7),
+        childFills: true,
+        onPressed: () => onSelect(metric),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 3,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                name,
+                style: AppTextStyle.footnote
+                    .of(context, emphasized: selected)
+                    .copyWith(color: selected ? c.primary : c.onSurfaceVariant),
+              ),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text.rich(
+                TextSpan(
+                  text: at < 0 ? text : text.substring(0, at),
+                  style: AppTextStyle.title2
+                      .of(context, emphasized: true)
+                      .copyWith(color: color),
+                  children: [
+                    if (at > 0)
+                      TextSpan(
+                        text: text.substring(at),
+                        style: AppTextStyle.footnote
+                            .of(context, emphasized: true)
+                            .copyWith(color: color),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
-        child: const SizedBox.expand(),
       ),
     );
   }
 }
 
-class _TrendPainter extends CustomPainter {
-  _TrendPainter(
-    this.history,
-    this.metric,
-    this.selected,
-    this.proxy,
-    this.direct,
-    this.neutral,
-  );
+class _Distribution extends StatelessWidget {
+  const _Distribution({required this.stats});
 
-  final QualityHistory history;
-  final QualityMetric metric;
-  final int? selected;
-  final Color proxy;
-  final Color direct;
-  final Color neutral;
+  final LineStats stats;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final window = history.query.window;
-    final duration = window.length - window.step;
-    final range = history.trend.fold<double>(
-      1,
-      (top, point) => math.max(
-        top,
-        math.max(
-          metric.value(point.proxy) ?? 0,
-          metric.value(point.direct) ?? 0,
-        ),
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    final max = stats.maxMean;
+    if (stats.delayBuckets < 5 || max == null) {
+      return SizedBox(
+        height: 120,
+        child: Center(child: QualityNote(l.qualityFewPeriods)),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      child: Column(
+        spacing: 15,
+        children: [
+          for (final (name, value) in [
+            (l.qualityMedian, stats.latency),
+            ('P90', stats.p90),
+            ('P95', stats.p95),
+            (l.qualityMaxMean, max),
+          ])
+            Row(
+              spacing: 8,
+              children: [
+                Expanded(flex: 3, child: QualityNote(name)),
+                Expanded(
+                  flex: 4,
+                  child: LinearProgressIndicator(
+                    value: value == null || max == 0
+                        ? 0
+                        : (value / max).clamp(0, 1),
+                    minHeight: 7,
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: FittedBox(
+                    alignment: Alignment.centerRight,
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      qualityMillis(value),
+                      style: AppTextStyle.subheadline.of(
+                        context,
+                        emphasized: true,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+        ],
       ),
     );
-    final area = (Offset.zero & size).deflate(3);
-    double x(int at) =>
-        area.left + area.width * (at - history.start) / duration;
-    final guide = Paint()..color = neutral.withValues(alpha: 0.16);
-    for (final level in const [0, 0.5, 1]) {
-      final y = area.top + area.height * level;
-      canvas.drawLine(Offset(area.left, y), Offset(area.right, y), guide);
+  }
+}
+
+class _Timeline extends StatefulWidget {
+  const _Timeline({
+    required this.series,
+    required this.selection,
+    required this.onChanged,
+  });
+
+  final QualitySeries series;
+  final int? selection;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  State<_Timeline> createState() => _TimelineState();
+}
+
+class _TimelineState extends State<_Timeline> {
+  late int? _selected = widget.selection;
+  QualitySeries get _series => widget.series;
+  int get _current => _selected ?? _series.last;
+  int get _step => _series.window.step;
+
+  @override
+  void didUpdateWidget(_Timeline oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _selected = widget.selection;
+  }
+
+  void _move(int? stamp) {
+    if (stamp == _selected) return;
+    if (stamp != null && (stamp < _series.first || stamp > _series.last)) {
+      return;
     }
-    if (selected case final at?) {
-      guide.color = neutral.withValues(alpha: 0.5);
-      canvas.drawLine(
-        Offset(x(at), area.top),
-        Offset(x(at), area.bottom),
-        guide,
-      );
-      for (final event in history.events.take(100)) {
-        final eventX = x(window.bin(history.now, event.at));
-        canvas.drawCircle(Offset(eventX, area.bottom), 2, guide);
-      }
+    setState(() => _selected = stamp);
+    widget.onChanged(stamp);
+  }
+
+  void _pick(double x, double width) {
+    final fraction = ((x - 4) / math.max(1, width - 8)).clamp(0.0, 1.0);
+    _move(
+      _series.first + (fraction * (_series.window.count - 1)).round() * _step,
+    );
+  }
+
+  KeyEventResult _key(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.arrowLeft) {
+      _move(_current - _step);
+    } else if (key == LogicalKeyboardKey.arrowRight) {
+      _move(_current + _step);
+    } else if (key == LogicalKeyboardKey.home) {
+      _move(_series.first);
+    } else if (key == LogicalKeyboardKey.end) {
+      _move(_series.last);
+    } else if (key == LogicalKeyboardKey.escape && _selected != null) {
+      _move(null);
+    } else {
+      return KeyEventResult.ignored;
     }
-    for (final isDirect in [true, false]) {
-      final paint = Paint()
-        ..color = isDirect ? direct : proxy
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round;
-      TrendPoint? previous;
-      Offset? prior;
-      for (final point in history.trend) {
-        final value = metric.value(isDirect ? point.direct : point.proxy);
-        if (value == null) {
-          prior = null;
-          continue;
-        }
-        final pos = Offset(
-          x(point.at),
-          area.bottom - area.height * value / range,
-        );
-        if (prior != null &&
-            previous != null &&
-            point.at - previous.at == window.step &&
-            previous.epoch == point.epoch) {
-          canvas.drawLine(prior, pos, paint);
-        }
-        canvas.drawCircle(pos, selected == point.at ? 3 : 1.5, paint);
-        previous = point;
-        prior = pos;
-      }
-    }
+    return KeyEventResult.handled;
   }
 
   @override
-  bool shouldRepaint(_TrendPainter old) =>
-      old.history != history ||
-      old.metric != metric ||
-      old.selected != selected ||
-      old.proxy != proxy ||
-      old.direct != direct ||
-      old.neutral != neutral;
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    String label(int stamp) =>
+        '${qualityPeriod(stamp, _series.window)}, ${_series.readout(l, stamp)}';
+    final prior = _current == _series.first
+        ? null
+        : () => _move(_current - _step);
+    final next = _current == _series.last
+        ? null
+        : () => _move(_current + _step);
+    return Column(
+      spacing: 8,
+      children: [
+        QualityAxis(
+          series: _series,
+          child: Semantics(
+            slider: true,
+            label: l.qualityTrend(_series.metric.label(l, _series.raw)),
+            value: label(_current),
+            onIncrease: next,
+            onDecrease: prior,
+            increasedValue: next == null ? null : label(_current + _step),
+            decreasedValue: prior == null ? null : label(_current - _step),
+            child: Focus(
+              onKeyEvent: _key,
+              child: Builder(
+                builder: (context) => WidthBuilder(
+                  builder: (context, width) => MouseRegion(
+                    onHover: (e) => _pick(e.localPosition.dx, width),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapUp: (e) {
+                        Focus.of(context).requestFocus();
+                        _pick(e.localPosition.dx, width);
+                      },
+                      onHorizontalDragUpdate: (e) =>
+                          _pick(e.localPosition.dx, width),
+                      child: QualityPlot(series: _series, selected: _selected),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (_selected != null)
+          Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      QualityNote(qualityPeriod(_current, _series.window)),
+                      Text(
+                        _series.readout(l, _current),
+                        style: AppTextStyle.footnote.of(
+                          context,
+                          emphasized: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: l.qualityBefore,
+                onPressed: prior,
+                icon: const GlyphIcon(AppGlyphs.chevronBack, size: 17),
+              ),
+              IconButton(
+                tooltip: l.qualityAfter,
+                onPressed: next,
+                icon: const GlyphIcon(AppGlyphs.chevronForward, size: 17),
+              ),
+              IconButton(
+                tooltip: l.qualityCollapse,
+                onPressed: () => _move(null),
+                icon: const GlyphIcon(AppGlyphs.close, size: 17),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
 }

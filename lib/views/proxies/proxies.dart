@@ -5,7 +5,6 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/proxies/list.dart';
 import 'package:fl_clash/views/quality/page.dart';
-import 'package:fl_clash/features/quality/history.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -116,7 +115,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
         glyph: AppGlyphs.radar,
         label: appLocalizations.qualityTitle,
         section: const PopupMenuSection(),
-        onPressed: () => showQuality(context, window: QualityWindow.day),
+        onPressed: () => showQuality(context),
       ),
       PopupMenuItem(
         glyph: AppGlyphs.speed,

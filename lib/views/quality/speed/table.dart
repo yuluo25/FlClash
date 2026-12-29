@@ -19,7 +19,7 @@ typedef SpeedTableStyle = ({
   bool wide,
   bool bars,
   bool quick,
-  bool service,
+  String tcpUnit,
   SpeedMetric sort,
   bool reverse,
 });
@@ -42,7 +42,7 @@ class SpeedTableHeader extends StatelessWidget {
   final ValueChanged<SpeedMetric> order;
 
   Widget _cell(BuildContext context, SpeedMetric metric) {
-    final title = metric.title(context.appLocalizations, style.service);
+    final title = metric.title(context.appLocalizations);
     final active = style.sort == metric;
     final higher = style.reverse != metric.higher;
     final color = active
@@ -85,13 +85,14 @@ class SpeedTableHeader extends StatelessWidget {
                     ],
                   ),
                 ),
-                Text(
-                  metric == SpeedMetric.reach && style.service
-                      ? '2xx'
-                      : metric.unit,
-                  style: AppTextStyle.caption2
-                      .of(context)
-                      .copyWith(color: color),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    metric.unit(context.appLocalizations, tcp: style.tcpUnit),
+                    style: AppTextStyle.caption2
+                        .of(context)
+                        .copyWith(color: color),
+                  ),
                 ),
               ],
             ),
@@ -128,28 +129,19 @@ class SpeedTableRow extends StatelessWidget {
     required this.row,
     required this.index,
     required this.style,
-    required this.maxima,
+    required this.group,
     required this.onPressed,
   });
 
   final SpeedRow row;
   final int index;
   final SpeedTableStyle style;
-  final Map<SpeedMetric, double> maxima;
+  final SpeedGroup group;
   final VoidCallback onPressed;
 
   Widget _name(BuildContext context) {
     final l = context.appLocalizations;
-    final reading = row.reading;
-    final warning = reading == null
-        ? l.speedSkipped
-        : !reading.successful
-        ? (reading.result?.samples ?? 0) > 0
-              ? l.speedPartial
-              : l.delayFailed
-        : reading.result!.shortSample && !style.quick
-        ? l.speedShort
-        : null;
+    final warning = speedStatus(l, row.reading);
     return Expanded(
       flex: _nodeFlex,
       child: Column(
@@ -157,7 +149,7 @@ class SpeedTableRow extends StatelessWidget {
         children: [
           Text(
             row.target.node,
-            maxLines: 1,
+            maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyle.subheadline.of(context, emphasized: true),
           ),
@@ -175,7 +167,7 @@ class SpeedTableRow extends StatelessWidget {
           style: style,
           metric: metric,
           result: row.reading?.result,
-          maximum: maxima[metric] ?? 0,
+          maximum: group.maximum(metric, row.reading?.result),
         ),
       ),
   ];
@@ -193,7 +185,9 @@ class SpeedTableRow extends StatelessWidget {
     final name = _name(context);
     final rank = SizedBox(
       width: _rankWidth,
-      child: SpeedNote('${index + 1}'.padLeft(2, '0')),
+      child: SpeedNote(
+        row.reading?.successful == true ? '${index + 1}'.padLeft(2, '0') : '—',
+      ),
     );
     return Card(
       onPressed: onPressed,
@@ -231,14 +225,14 @@ class _ReadingCell extends StatelessWidget {
   }
 
   Widget _meter(BuildContext context) {
-    final v = metric.value(result, style.service);
+    final v = metric.value(result);
     final ratio = v == null || !v.isFinite || maximum <= 0
         ? 0.0
         : (v / maximum).clamp(0.0, 1.0);
     final track = context.colorScheme.surfaceContainerHighest;
     final color = _tint(context);
     if (metric == SpeedMetric.reach && v != null) {
-      final slots = style.service ? 1 : result!.attempts.clamp(1, 5);
+      final slots = result!.attempts.clamp(1, 5);
       return Row(
         spacing: 2,
         children: [
@@ -265,8 +259,14 @@ class _ReadingCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = metric.title(context.appLocalizations, style.service);
-    final value = metric.display(result, style.service);
+    final label = metric.title(context.appLocalizations);
+    final value = metric.display(result);
+    final tcp = result?.rawRetransmit == true ? 'KiB' : '%';
+    final unit = metric.unit(context.appLocalizations, tcp: tcp);
+    final inlineUnit =
+        metric == SpeedMetric.retransmit &&
+        value != '—' &&
+        style.tcpUnit != tcp;
     final active = style.sort == metric;
     final showBar = style.wide
         ? metric == SpeedMetric.upload || metric == SpeedMetric.download
@@ -283,7 +283,7 @@ class _ReadingCell extends StatelessWidget {
           ? context.appLocalizations.noData
           : metric == SpeedMetric.reach
           ? value
-          : '$value ${metric.unit}',
+          : '$value $unit',
       excludeSemantics: true,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: style.wide ? 6 : 2),
@@ -303,7 +303,7 @@ class _ReadingCell extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                value,
+                inlineUnit ? '$value $unit' : value,
                 style: size
                     .of(context, emphasized: active)
                     .copyWith(

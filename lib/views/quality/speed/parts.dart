@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/api/dto.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -6,10 +7,27 @@ import 'package:flutter/widgets.dart';
 
 import 'run.dart';
 
-String speedAmount(int bytes) {
+String speedAmount(int? bytes) {
+  if (bytes == null) return '—';
   final mb = bytes / speedMegabyte;
   if (bytes > 0 && bytes < 10000) return '$bytes B';
   return '${mb.toStringAsFixed(bytes % speedMegabyte == 0 ? 0 : 2)} MB';
+}
+
+String speedDate(DateTime date) =>
+    date.showFull.substring(5, 16).replaceFirst('-', '/');
+
+String? speedStatus(AppLocalizations l, SpeedReading? reading) {
+  if (reading == null) return l.speedSkipped;
+  final labels = [
+    if (reading.partial) l.speedPartial,
+    if (reading.error == 'timeout')
+      l.timeout
+    else if (!reading.successful && !reading.partial)
+      l.delayFailed,
+    if (reading.shortTransfer) l.speedShort,
+  ];
+  return labels.isEmpty ? null : labels.join(' · ');
 }
 
 String speedModeName(AppLocalizations l, SpeedMode mode) =>
@@ -125,8 +143,6 @@ class SpeedOption extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: AppTextStyle.subheadline
                 .of(context)
                 .copyWith(color: context.colorScheme.primary),
@@ -177,13 +193,14 @@ class SpeedChoice<T> extends StatelessWidget {
 }
 
 String speedFailure(AppLocalizations l, String? error) => switch (error) {
-  'timeout' => l.networkTimeoutError,
+  'timeout' => l.timeout,
   'networkChanged' => l.speedChanged,
   'route' => l.speedRouteFailure,
-  'dns' => l.networkHostLookupError,
-  'tls' => l.networkTlsError,
-  'http' || 'status' || 'incomplete' => l.speedBadResponse,
-  'connect' => l.networkConnectionError,
+  'dns' => l.speedDnsFailure,
+  'tls' => l.speedTlsFailure,
+  'http' || 'status' => l.speedBadResponse,
+  'incomplete' => l.speedIncomplete,
+  'connect' => l.speedConnectionFailure,
   'cancelled' => l.networkCancelledError,
   _ => l.speedUnreadable,
 };

@@ -254,26 +254,13 @@ class QualityMonitor extends Notifier<QualityState> {
     _prunedAt = now;
   }
 
-  Future<void> change({
-    bool? enabled,
-    String? app,
-    String? service,
-    int? mutedUntil,
-  }) => _serial(() async {
+  Future<void> change({required bool enabled}) => _serial(() async {
+    if (!_loaded) await _load();
+    if (!ref.mounted) return;
     final before = state.options;
+    if (before.enabled == enabled) return;
     final now = _now;
-    final next = before.change(
-      now: now,
-      enabled: enabled,
-      app: app,
-      service: service,
-      mutedUntil: mutedUntil,
-    );
-    if (mutedUntil != null) {
-      await _db.save(next);
-      _publish(options: next, refresh: true);
-      return;
-    }
+    final next = before.change(enabled: enabled);
     if (before.enabled) {
       try {
         await _flush(drain: true);
@@ -289,16 +276,12 @@ class QualityMonitor extends Notifier<QualityState> {
       await _db.transaction(() async {
         await _db.save(next);
         await _db.record(
-          enabled == null
-              ? QualityEventKind.focus
-              : enabled
-              ? QualityEventKind.enabled
-              : QualityEventKind.disabled,
+          enabled ? QualityEventKind.enabled : QualityEventKind.disabled,
           now,
         );
-        if (enabled == true && _testing) {
+        if (enabled && _testing) {
           await _db.record(QualityEventKind.testStart, now);
-        } else if (enabled == false && _testing) {
+        } else if (_testing) {
           await _db.record(QualityEventKind.testEnd, now);
         }
       });

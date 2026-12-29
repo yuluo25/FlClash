@@ -8,6 +8,8 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/core/api/dto.dart';
+import 'package:fl_clash/models/custom_proxy_names.dart'
+    show reservedCustomProxyNames;
 import 'package:sqlite3/sqlite3.dart' as sql;
 
 part 'generated/quality.g.dart';
@@ -15,54 +17,34 @@ part 'generated/quality.g.dart';
 const qualityMinute = 60000;
 const qualityDay = 1440 * qualityMinute;
 const qualityDetail = 5000;
+const _ingestSlice = 200;
 
 class QualityOptions {
-  const QualityOptions({
-    this.enabled = false,
-    this.key = '',
-    this.app = '',
-    this.service = '',
-    this.since = 0,
-    this.mutedUntil = 0,
-  });
+  const QualityOptions({this.enabled = false, this.key = ''});
 
   factory QualityOptions.read(String value) {
-    final data = jsonDecode(value) as JsonMap;
-    return QualityOptions(
-      enabled: data['enabled'] == true,
-      key: data['key'] as String,
-      app: data['app'] as String,
-      service: data['service'] as String,
-      since: data['since'] as int,
-      mutedUntil: data['mutedUntil'] as int,
-    );
+    try {
+      final data = jsonDecode(value);
+      if (data case {'key': final String key} when _validKey.hasMatch(key)) {
+        return QualityOptions(
+          enabled: data['enabled'] == true,
+          key: key.toLowerCase(),
+        );
+      }
+    } on FormatException {
+      return const QualityOptions();
+    }
+    return const QualityOptions();
   }
 
+  static final _validKey = RegExp(r'^[a-fA-F0-9]{64}$');
   final bool enabled;
   final String key;
-  final String app;
-  final String service;
-  final int since;
-  final int mutedUntil;
 
-  QualityOptions change({
-    required int now,
-    bool? enabled,
-    String? app,
-    String? service,
-    int? mutedUntil,
-  }) {
-    final changed =
-        (app != null && app != this.app) ||
-        (service != null && service != this.service);
-    final on = enabled ?? this.enabled;
+  QualityOptions change({required bool enabled}) {
     return QualityOptions(
-      enabled: on,
-      key: on && key.isEmpty ? _installKey() : key,
-      app: app ?? this.app,
-      service: service ?? this.service,
-      since: changed ? now : since,
-      mutedUntil: mutedUntil ?? this.mutedUntil,
+      enabled: enabled,
+      key: enabled && key.isEmpty ? _installKey() : key,
     );
   }
 
@@ -74,13 +56,8 @@ class QualityOptions {
     ).join();
   }
 
-  QualityConfig config(int? profile) => QualityConfig(
-    enabled: enabled,
-    key: key,
-    scope: profile?.toString(),
-    app: app.isEmpty ? null : app,
-    service: service.isEmpty ? null : service,
-  );
+  QualityConfig config(int? profile) =>
+      QualityConfig(enabled: enabled, key: key, scope: profile?.toString());
 
   String lookup(String name, String scope) {
     if (key.isEmpty || name.isEmpty) return '';
@@ -102,14 +79,7 @@ class QualityOptions {
     ).convert(payload.takeBytes()).toString().substring(0, 16);
   }
 
-  String encode() => jsonEncode({
-    'enabled': enabled,
-    'key': key,
-    'app': app,
-    'service': service,
-    'since': since,
-    'mutedUntil': mutedUntil,
-  });
+  String encode() => jsonEncode({'enabled': enabled, 'key': key});
 }
 
 @DataClassName('QualitySetting')
@@ -197,6 +167,110 @@ class QualityPoints extends Table {
   };
 }
 
+bool _validPair(int total, int part) => part >= 0 && part <= total;
+
+extension QualityObservation on QualityPoint {
+  QualityPoint? get observed {
+    if (direct ||
+        node.trim().isEmpty ||
+        label.trim().isEmpty ||
+        reservedCustomProxyNames.contains(label) ||
+        reservedCustomProxyNames.contains(node)) {
+      return null;
+    }
+    final dials = _validPair(attempts, attemptFailures);
+    final connections = established >= 0 && failed >= 0;
+    final delay = samples > 0 && rttSum >= samples;
+    final raw =
+        sent >= 0 &&
+        resent >= 0 &&
+        (sent > 0 || resent > 0) &&
+        (resent <= sent || missing == 'inconsistent');
+    final paired =
+        raw &&
+        !shared &&
+        pairedSent > 0 &&
+        pairedSent <= sent &&
+        pairedResent <= resent &&
+        _validPair(pairedSent, pairedResent);
+    if (!(dials && attempts > 0 ||
+        connections && (established > 0 || failed > 0) ||
+        timeouts > 0 ||
+        abnormal > 0 ||
+        delay ||
+        raw)) {
+      return null;
+    }
+    if (dials &&
+        connections &&
+        timeouts >= 0 &&
+        abnormal >= 0 &&
+        (delay || samples == 0 && rttSum == 0 && rttPeak == 0) &&
+        (raw || sent == 0 && resent == 0) &&
+        (paired || pairedSent == 0 && pairedResent == 0)) {
+      return this;
+    }
+    return copyWith(
+      attempts: dials ? attempts : 0,
+      attemptFailures: dials ? attemptFailures : 0,
+      established: connections ? established : 0,
+      failed: connections ? failed : 0,
+      timeouts: max(0, timeouts),
+      abnormal: max(0, abnormal),
+      samples: delay ? samples : 0,
+      rttSum: delay ? rttSum : 0,
+      rttPeak: delay ? rttPeak : 0,
+      sent: raw ? sent : 0,
+      resent: raw ? resent : 0,
+      pairedSent: paired ? pairedSent : 0,
+      pairedResent: paired ? pairedResent : 0,
+    );
+  }
+}
+
+QualityPoint? _observation(String epoch, QualityEntry e) {
+  // A retransmission may land in an interval with no new sends.
+  final unpaired =
+      e.missing == 'inconsistent' && e.retransmittedBytes > e.sentBytes;
+  final raw =
+      unpaired || const {'', 'shared', 'uncalibrated'}.contains(e.missing);
+  final paired = e.calibrated && !e.shared && e.missing.isEmpty;
+  final rtt = e.rttUs ?? 0;
+  final delay =
+      (raw || e.missing == 'partial') &&
+      (!unpaired || e.sentBytes > 0) &&
+      rtt > 0 &&
+      e.samples > 0 &&
+      e.samples <= 0x7fffffffffffffff ~/ rtt;
+  return QualityPoint(
+    width: qualityMinute,
+    at: e.at,
+    epoch: epoch,
+    node: e.node,
+    lookup: e.lookup,
+    label: e.label,
+    peer: e.peer,
+    direct: e.direct,
+    shared: e.shared,
+    app: false,
+    service: false,
+    attempts: e.attempts,
+    attemptFailures: e.attemptFailures,
+    established: e.established,
+    failed: e.failed,
+    timeouts: e.timeouts,
+    abnormal: e.abnormal,
+    samples: delay ? e.samples : 0,
+    rttSum: delay ? rtt * e.samples : 0,
+    rttPeak: delay ? rtt : 0,
+    sent: raw ? e.sentBytes : 0,
+    resent: raw ? e.retransmittedBytes : 0,
+    pairedSent: paired ? e.sentBytes : 0,
+    pairedResent: paired ? e.retransmittedBytes : 0,
+    missing: e.missing,
+  ).observed;
+}
+
 @DriftDatabase(
   tables: [QualityPoints, QualityReceipts, QualityEvents, QualitySettings],
 )
@@ -254,9 +328,19 @@ class QualityDatabase extends _$QualityDatabase {
       return const QualityOptions();
     }
     final row = await select(qualitySettings).getSingleOrNull();
-    return row == null
-        ? const QualityOptions()
-        : QualityOptions.read(row.value);
+    if (row == null) return const QualityOptions();
+    final options = QualityOptions.read(row.value);
+    if (_reader == null &&
+        options.key.isNotEmpty &&
+        (row.value.contains('"app"') ||
+            row.value.contains('"service"') ||
+            row.value.contains('"mutedUntil"') ||
+            row.value.contains('"since"'))) {
+      await (update(qualitySettings)
+            ..where((s) => s.id.equals(row.id) & s.value.equals(row.value)))
+          .write(QualitySettingsCompanion(value: Value(options.encode())));
+    }
+    return options;
   }
 
   Future<void> save(QualityOptions options) async {
@@ -297,30 +381,32 @@ class QualityDatabase extends _$QualityDatabase {
       if (data.dropped > 0) {
         await record(QualityEventKind.gap, at, amount: data.dropped);
       }
-      await batch((writes) {
-        for (final entry in data.entries) {
-          if (entry.at < now - 7 * qualityDay ||
-              entry.at > now + qualityMinute) {
-            continue;
+      for (var i = 0; i < data.entries.length; i += _ingestSlice) {
+        final slice = data.entries.skip(i).take(_ingestSlice);
+        await batch((writes) {
+          for (final entry in slice) {
+            if (entry.at < now - 7 * qualityDay ||
+                entry.at > now + qualityMinute) {
+              continue;
+            }
+            final point = _observation(data.epoch, entry);
+            if (point == null) continue;
+            _store(writes, point, qualityMinute);
+            if (entry.at >= now - 6 * qualityMinute) {
+              _store(writes, point, qualityDetail);
+            }
           }
-          _store(writes, data.epoch, entry, qualityMinute);
-          if (entry.at >= now - 6 * qualityMinute) {
-            _store(writes, data.epoch, entry, qualityDetail);
-          }
-        }
-      });
+        });
+      }
       return true;
     });
   }
 
-  void _store(Batch writes, String epoch, QualityEntry e, int width) {
-    final paired = e.calibrated && !e.shared && e.sentBytes > 0;
-    final rtt = e.rttUs ?? 0;
-    final samples = rtt > 0 ? e.samples : 0;
+  void _store(Batch writes, QualityPoint e, int width) {
     writes.customStatement(_addPoint, [
       width,
       e.at ~/ width * width,
-      epoch,
+      e.epoch,
       e.node,
       e.lookup,
       e.label,
@@ -335,27 +421,22 @@ class QualityDatabase extends _$QualityDatabase {
       e.failed,
       e.timeouts,
       e.abnormal,
-      samples,
-      rtt * samples,
-      rtt,
-      e.sentBytes,
-      e.retransmittedBytes,
-      paired ? e.sentBytes : 0,
-      paired ? e.retransmittedBytes : 0,
+      e.samples,
+      e.rttSum,
+      e.rttPeak,
+      e.sent,
+      e.resent,
+      e.pairedSent,
+      e.pairedResent,
       e.missing,
     ]);
   }
 
-  Future<List<QualityPoint>> points(int from, int now, {bool fine = false}) {
-    final query = select(qualityPoints)
-      ..where(
-        (row) =>
-            row.width.equals(fine ? qualityDetail : qualityMinute) &
-            row.at.isBetweenValues(from, now),
-      )
-      ..orderBy([(row) => OrderingTerm.asc(row.at)]);
-    return query.get();
-  }
+  Future<List<QualityPoint>> points(
+    int from,
+    int now, {
+    bool fine = false,
+  }) async => (await historyPoints(from, now, fine: fine)).toList();
 
   Future<bool> manyDetails(int from, int now) async {
     final result = await customSelect(
@@ -370,32 +451,55 @@ class QualityDatabase extends _$QualityDatabase {
     int from,
     int now, {
     required bool fine,
+    String? node,
+    String? lookup,
   }) async {
+    final filters = [
+      'width = ?',
+      'at BETWEEN ? AND ?',
+      'direct = 0',
+      if (node != null) 'node = ?',
+      if (lookup != null) 'lookup = ?',
+    ].join(' AND ');
+    final query = 'SELECT * FROM quality_points WHERE $filters ORDER BY at';
+    final variables = [
+      Variable(fine ? qualityDetail : qualityMinute),
+      Variable(from),
+      Variable(now),
+      if (node != null) Variable(node),
+      if (lookup != null) Variable(lookup),
+    ];
     final connection = _reader;
-    if (connection == null) return points(from, now, fine: fine);
-    return _cursor(connection, from, now, fine);
+    if (connection == null) {
+      final rows = await customSelect(query, variables: variables).get();
+      return rows.map((row) => _readPoint(row.data)).nonNulls;
+    }
+    return _cursor(connection, query, [for (final v in variables) v.value]);
   }
 
   Iterable<QualityPoint> _cursor(
     sql.Database connection,
-    int from,
-    int now,
-    bool fine,
+    String query,
+    List<Object?> values,
   ) sync* {
-    final statement = connection.prepare(
-      'SELECT * FROM quality_points WHERE width = ? AND at BETWEEN ? AND ? ORDER BY at',
-    );
+    final statement = connection.prepare(query);
     try {
-      final cursor = statement.selectCursor([
-        fine ? qualityDetail : qualityMinute,
-        from,
-        now,
-      ]);
+      final cursor = statement.selectCursor(values);
       while (cursor.moveNext()) {
-        yield qualityPoints.map(cursor.current);
+        if (_readPoint(cursor.current) case final point?) yield point;
       }
     } finally {
       statement.close();
+    }
+  }
+
+  QualityPoint? _readPoint(Map<String, Object?> row) {
+    try {
+      return qualityPoints.map(row);
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
     }
   }
 
@@ -422,7 +526,11 @@ class QualityDatabase extends _$QualityDatabase {
   }) async {
     final list =
         await (select(qualityEvents)
-              ..where((row) => row.at.isBetweenValues(from, now))
+              ..where(
+                (row) =>
+                    row.at.isBetweenValues(from, now) &
+                    row.kind.isInValues(QualityEventKind.values),
+              )
               ..orderBy([
                 (row) => OrderingTerm.desc(row.at),
                 (row) => OrderingTerm.desc(row.id),
@@ -478,7 +586,6 @@ VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
 ON CONFLICT(width, at, epoch, node, peer, direct, shared, app, service)
 DO UPDATE SET
   label = excluded.label,
-  lookup = excluded.lookup,
   attempts = attempts + excluded.attempts,
   attempt_failures = attempt_failures + excluded.attempt_failures,
   established = established + excluded.established,
@@ -492,5 +599,7 @@ DO UPDATE SET
   resent = resent + excluded.resent,
   paired_sent = paired_sent + excluded.paired_sent,
   paired_resent = paired_resent + excluded.paired_resent,
-  missing = CASE WHEN excluded.missing = '' THEN missing ELSE excluded.missing END
+  missing = CASE WHEN missing = 'inconsistent' OR excluded.missing = ''
+    THEN missing ELSE excluded.missing END
+WHERE quality_points.lookup = excluded.lookup
 ''';

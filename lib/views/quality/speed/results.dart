@@ -1,6 +1,5 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/api/dto.dart';
-import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
@@ -16,10 +15,12 @@ class SpeedResults extends StatefulWidget {
     required this.run,
     required this.stale,
     required this.onContinue,
+    this.initialFamily,
   });
 
   final SpeedRun run;
   final bool stale;
+  final SpeedFamily? initialFamily;
   final ValueChanged<SpeedFamily> onContinue;
 
   @override
@@ -28,14 +29,13 @@ class SpeedResults extends StatefulWidget {
 
 class _SpeedResultsState extends State<SpeedResults> {
   late final _comparison = SpeedComparison(widget.run);
-  late SpeedFamily _family = _comparison.groups.keys.first;
+  late SpeedFamily _family;
   var _sort = SpeedMetric.latency;
   var _reverse = false;
   var _bars = true;
   late List<SpeedRow> _rows;
   late final _list = sheetScrollController(context);
-  late Map<SpeedMetric, double> _maxima;
-  SpeedReading? _fastest;
+  SpeedGroup get _group => _comparison.groups[_family]!;
 
   SpeedRun get run => widget.run;
   bool get _quick => run.plan.mode == SpeedMode.quick;
@@ -43,7 +43,12 @@ class _SpeedResultsState extends State<SpeedResults> {
   @override
   void initState() {
     super.initState();
-    _group(_family);
+    final initial = widget.initialFamily;
+    _select(
+      initial != null && _comparison.groups.containsKey(initial)
+          ? initial
+          : _comparison.groups.keys.first,
+    );
   }
 
   @override
@@ -52,26 +57,16 @@ class _SpeedResultsState extends State<SpeedResults> {
     super.dispose();
   }
 
-  void _group(SpeedFamily family) {
+  void _select(SpeedFamily family) {
     _family = family;
-    _maxima = _comparison.maxima(family);
-    _fastest = null;
-    for (final row in _comparison.groups[family]!) {
-      final reading = row.reading;
-      if (reading == null || !reading.successful) continue;
-      if (_fastest == null ||
-          reading.result!.latencyMs! < _fastest!.result!.latencyMs!) {
-        _fastest = reading;
-      }
-    }
-    _rows = _comparison.sorted(family, _sort, _reverse);
+    _rows = _group.sorted(_sort, _reverse);
   }
 
   void _order(SpeedMetric metric) {
     setState(() {
       _reverse = _sort == metric && !_reverse;
       _sort = metric;
-      _rows = _comparison.sorted(_family, _sort, _reverse);
+      _rows = _group.sorted(_sort, _reverse);
     });
   }
 
@@ -89,47 +84,40 @@ class _SpeedResultsState extends State<SpeedResults> {
 
   Widget _summary(BuildContext context) {
     final l = context.appLocalizations;
-    final info = [
-      speedModeName(l, run.plan.mode),
-      '${run.completed} / ${run.plan.count}',
-      speedAmount(run.used),
-      Uri.parse(run.plan.endpoint).authority,
-      run.started.showFull,
-    ].join(' · ');
-    final fastest = _fastest;
-    final canContinue = _quick && !widget.stale && fastest != null;
+    final split =
+        _comparison.groups.length > 1 ||
+        _comparison.unresolved != null ||
+        (!_quick && _group.used != run.confirmedBytes);
+    final totals = [
+      '${l.speedTested} ${_group.completed} / ${_group.rows.length}',
+      if (!_quick) speedAmount(_group.used),
+    ];
     return SpeedCard(
       children: [
-        SpeedNote(info),
+        SpeedHeading(
+          '${speedModeName(l, run.plan.mode)} · ${speedFamilyLabel(l, _family)}',
+          trailing: SpeedNote(totals.join(' · ')),
+        ),
+        Row(
+          spacing: 8,
+          children: [
+            Expanded(child: SpeedNote(Uri.parse(run.plan.endpoint).authority)),
+            SpeedNote(speedDate(run.started)),
+          ],
+        ),
+        if (split)
+          SpeedNote(
+            [
+              '${l.speedRound} ${run.completed} / ${run.plan.count}',
+              if (!_quick) speedAmount(run.confirmedBytes),
+            ].join(' · '),
+          ),
         if (_notice(context) case final note?) SpeedNote(note, warning: true),
-        if (run.charged != run.used)
-          SpeedNote(l.speedUnconfirmed, warning: true),
-        if (fastest != null) ...[
-          SpeedHeading(
-            l.speedLowLatency,
-            trailing: Text(
-              '${SpeedMetric.latency.display(fastest.result, false)} ms',
-              style: AppTextStyle.headline
-                  .of(context)
-                  .copyWith(color: context.colorScheme.primary),
-            ),
-          ),
-          Text(
-            fastest.target.node,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyle.title2.of(context, emphasized: true),
-          ),
-        ],
-        if (!_quick && run.readings.any((r) => r.shortTransfer))
-          SpeedNote(l.speedShortHint),
-        if (canContinue)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton(
-              onPressed: () => widget.onContinue(_family),
-              child: Text(l.speedContinue),
-            ),
+        if (run.unconfirmed) SpeedNote(l.speedUnconfirmed, warning: true),
+        if (_quick && !widget.stale && _group.hasSuccess)
+          FilledButton(
+            onPressed: () => widget.onContinue(_family),
+            child: Text(l.speedContinue),
           ),
       ],
     );
@@ -146,13 +134,10 @@ class _SpeedResultsState extends State<SpeedResults> {
           SegmentedControl<SpeedFamily>(
             value: _family,
             segments: [for (final f in families) (f, speedFamilyLabel(l, f))],
-            onChanged: (family) => setState(() => _group(family)),
+            onChanged: (family) => setState(() => _select(family)),
           ),
         _summary(context),
-        SpeedHeading(
-          l.speedComparison,
-          trailing: SpeedNote(speedFamilyLabel(l, _family)),
-        ),
+        SpeedHeading(l.speedComparison, trailing: const SpeedGlossaryButton()),
         if (!wide && !_quick)
           Semantics(
             label: l.speedToggleLayout,
@@ -162,26 +147,29 @@ class _SpeedResultsState extends State<SpeedResults> {
               onChanged: (v) => setState(() => _bars = v),
             ),
           ),
-        SpeedNote(l.speedSortHint),
-        if (!wide && _bars && !_quick)
-          Wrap(
-            spacing: 12,
-            runSpacing: 4,
-            children: [
-              _Legend(text: l.speedHigher, higher: true),
-              _Legend(text: l.speedLower, higher: false),
-            ],
-          ),
       ],
     );
   }
 
-  void _details(SpeedTarget target) {
-    showNestedSheet<void>(
-      context,
-      builder: (_) => SpeedDetails(run: run, node: target.node),
-    );
-  }
+  Widget _table(SpeedTableStyle style, SpeedGroup group, List<SpeedRow> rows) =>
+      SliverPadding(
+        padding: context.listInsets.page(bottom: 4),
+        sliver: SliverPrismList(
+          itemCount: rows.length,
+          estimatedItemExtent: style.wide ? 54 : 90,
+          gap: 4,
+          itemBuilder: (context, index) {
+            final row = rows[index];
+            return SpeedTableRow(
+              row: row,
+              index: index,
+              style: style,
+              group: group,
+              onPressed: () => showSpeedDetails(context, run, row.target.node),
+            );
+          },
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -192,7 +180,7 @@ class _SpeedResultsState extends State<SpeedResults> {
           wide: wide,
           bars: _bars,
           quick: _quick,
-          service: _comparison.service,
+          tcpUnit: _group.tcpUnit(_comparison.unresolved),
           sort: _sort,
           reverse: _reverse,
         );
@@ -214,24 +202,22 @@ class _SpeedResultsState extends State<SpeedResults> {
                   child: SpeedTableHeader(style: style, order: _order),
                 ),
               ),
-              SliverPadding(
-                padding: context.listInsets.page(
-                  bottom: context.bottomInset + context.listInsets.margin,
+              _table(style, _group, _rows),
+              if (_comparison.unresolved case final extra?) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: context.listInsets.page(top: 12, bottom: 8),
+                    child: SpeedHeading(
+                      context.appLocalizations.speedUnknownFamily,
+                      trailing: SpeedNote('${extra.rows.length}'),
+                    ),
+                  ),
                 ),
-                sliver: SliverPrismList(
-                  itemCount: _rows.length,
-                  estimatedItemExtent: wide ? 54 : 90,
-                  gap: 4,
-                  itemBuilder: (_, index) {
-                    final row = _rows[index];
-                    return SpeedTableRow(
-                      row: row,
-                      index: index,
-                      style: style,
-                      maxima: _maxima,
-                      onPressed: () => _details(row.target),
-                    );
-                  },
+                _table(style, extra, extra.rows),
+              ],
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: context.bottomInset + context.listInsets.margin,
                 ),
               ),
             ],
@@ -240,25 +226,4 @@ class _SpeedResultsState extends State<SpeedResults> {
       },
     );
   }
-}
-
-class _Legend extends StatelessWidget {
-  const _Legend({required this.text, required this.higher});
-
-  final String text;
-  final bool higher;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 4,
-    children: [
-      GlyphIcon(
-        higher ? AppGlyphs.arrowUp : AppGlyphs.arrowDown,
-        size: 16,
-        color: speedBarColor(context, higher),
-      ),
-      Flexible(child: SpeedNote(text)),
-    ],
-  );
 }

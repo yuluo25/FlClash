@@ -64,6 +64,7 @@ void main() {
     WidgetTester tester, {
     int count = 2,
     String? node = 'Node 0',
+    String? firstName,
     Size size = const Size(393, 852),
     bool connected = true,
     bool remote = false,
@@ -75,7 +76,10 @@ void main() {
         type: GroupType.Selector,
         all: List.generate(
           count,
-          (i) => Proxy(name: 'Node $i', type: 'Trojan'),
+          (i) => Proxy(
+            name: i == 0 && firstName != null ? firstName : 'Node $i',
+            type: 'Trojan',
+          ),
         ),
       ),
     ];
@@ -159,6 +163,38 @@ void main() {
     expect(find.text('Node 1'), findsWidgets);
   });
 
+  testWidgets('a two-line node name leaves room for its protocol', (
+    tester,
+  ) async {
+    const name = 'Node 0 / Metropolitan relay / Long name 0123456789';
+    await pump(tester, node: name, firstName: name);
+    expect(find.text(name), findsOneWidget);
+    expect(find.text('Trojan'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+    await tap(tester, name);
+    expect(find.text(currentAppLocalizations.speedChoose), findsOneWidget);
+  });
+
+  testWidgets('timeouts without usage receipts do not imply zero payload', (
+    tester,
+  ) async {
+    response = (_, _) async => throw TimeoutException('guard');
+    await pump(tester);
+    final l = currentAppLocalizations;
+    await tap(tester, l.speedDeep);
+    await tap(tester, l.speedFamily);
+    await tap(tester, 'IPv4 + IPv6');
+    await tap(tester, '${l.speedStart} · 2');
+    await tap(tester, l.speedConfirmed);
+    expect(find.text('${l.speedTested} 1 / 1 · —'), findsOneWidget);
+    expect(find.text('${l.speedRound} 2 / 2 · —'), findsOneWidget);
+    expect(find.text(l.speedUnconfirmed), findsOneWidget);
+    expect(find.text(l.timeout), findsOneWidget);
+    await tap(tester, 'IPv6');
+    expect(find.text(l.timeout), findsOneWidget);
+    expect(requests, hasLength(2));
+  });
+
   testWidgets(
     'a node long press opens its preselected test inside the desktop tab and back aborts immediately',
     (tester) async {
@@ -228,7 +264,7 @@ void main() {
       await key(LogicalKeyboardKey.arrowRight);
       await key(LogicalKeyboardKey.enter);
       expect(find.text('6 MB / 30 MB'), findsOneWidget);
-      for (var i = 0; i < 6; i++) {
+      for (var i = 0; i < 5; i++) {
         await key(LogicalKeyboardKey.arrowDown);
       }
       await key(LogicalKeyboardKey.enter);
@@ -264,6 +300,8 @@ void main() {
       expect(find.byType(SpeedResults), findsOneWidget);
       await tap(tester, l.speedContinue);
       expect(find.textContaining(l.speedCandidateHint), findsOneWidget);
+      expect(find.text(l.speedChoose), findsOneWidget);
+      await tap(tester, l.selectAll);
       await tap(tester, '${l.speedStart} · 2');
       expect(find.text(l.speedConfirmUpload), findsOneWidget);
       await tap(tester, l.cancel);
@@ -280,7 +318,7 @@ void main() {
         find.byType(SpeedTableRow).first,
       );
       expect(first.row.target.node, 'Node 1');
-      await tap(tester, l.delay);
+      await tap(tester, l.speedLatency);
       final reversed = tester.widget<SpeedTableRow>(
         find.byType(SpeedTableRow).first,
       );
@@ -298,58 +336,84 @@ void main() {
   ) async {
     final container = await pump(tester, count: 0);
     final l = currentAppLocalizations;
-    expect(find.text(l.proxyGroupEmpty), findsWidgets);
+    expect(find.text(l.qualityNoNodes), findsWidgets);
     container.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
     await tester.pumpAndSettle();
     expect(find.text(l.coreStopped), findsWidgets);
     expect(requests, isEmpty);
   });
 
-  testWidgets('target URL validation and separate IPv4 and IPv6 results', (
-    tester,
-  ) async {
-    response = (request, _) async => measurement(
-      request,
-      service: request.family == SpeedFamily.v4 ? 200 : 403,
-    );
-    await pump(tester, size: const Size(768, 940));
-    final l = currentAppLocalizations;
-    await tap(tester, l.speedService);
-    final field = find.descendant(
-      of: find.byType(InputDialog),
-      matching: find.byType(TextFormField),
-    );
-    await tester.enterText(field, 'https://user:password@service.test');
-    await tap(tester, 'Submit');
-    expect(find.byType(InputDialog), findsOneWidget);
-    expect(find.text(l.speedInvalidUrl), findsOneWidget);
-    await tester.enterText(field, 'https://service.test/health');
-    await tap(tester, 'Submit');
-    await tap(tester, l.speedFamily);
-    await tap(tester, 'IPv4 + IPv6');
-    await tap(tester, '${l.speedStart} · 2');
-    expect(
-      find.textContaining('${l.speedTargets}  2', findRichText: true),
-      findsOneWidget,
-    );
-    expect(requests, isEmpty);
-    await tap(tester, l.speedStart);
-    expect(requests.map((r) => r.family), [SpeedFamily.v4, SpeedFamily.v6]);
-    expect(
-      requests.every((r) => r.serviceUrl == 'https://service.test/health'),
-      isTrue,
-    );
-    expect(find.text('1/1'), findsOneWidget);
-    await tap(tester, 'IPv6');
-    expect(find.text('0/1'), findsOneWidget);
-    await tester.tap(find.byType(SpeedTableRow));
-    await tester.pumpAndSettle();
-    expect(find.text('HTTP 403'), findsOneWidget);
-    expect(find.text(l.httpAnswerReject), findsOneWidget);
-    expect(find.text('HTTP 200'), findsOneWidget);
-    expect(find.text(l.speedEntryFamily), findsNWidgets(2));
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'only the test site receives requests and both families keep failures',
+    (tester) async {
+      response = (request, _) async => request.family == SpeedFamily.v4
+          ? measurement(
+              request,
+              retransmission: 0.000001,
+              tcpSentBytes: 5000,
+              tcpRetransmittedBytes: 1,
+            )
+          : measurement(
+              request,
+              latency: 91,
+              samples: 2,
+              attempts: 3,
+              error: 'timeout',
+              tcpSentBytes: 5000,
+              tcpRetransmittedBytes: 1536,
+            );
+      await pump(tester, size: const Size(768, 940));
+      final l = currentAppLocalizations;
+      await tap(tester, l.speedEndpoint);
+      final field = find.descendant(
+        of: find.byType(InputDialog),
+        matching: find.byType(TextFormField),
+      );
+      await tester.enterText(field, 'https://user:password@speed.test');
+      await tap(tester, 'Submit');
+      expect(find.byType(InputDialog), findsOneWidget);
+      expect(find.text(l.speedInvalidUrl), findsOneWidget);
+      const endpoint = 'https://speed.test/check';
+      await tester.enterText(field, endpoint);
+      await tap(tester, 'Submit');
+      await tap(tester, l.speedFamily);
+      await tap(tester, 'IPv4 + IPv6');
+      await tap(tester, '${l.speedStart} · 2');
+      expect(
+        find.textContaining('${l.speedTargets}  2', findRichText: true),
+        findsOneWidget,
+      );
+      expect(requests, isEmpty);
+      await tap(tester, l.speedStart);
+      expect(requests.map((r) => r.family), [SpeedFamily.v4, SpeedFamily.v6]);
+      expect(requests.every((r) => r.endpoint == endpoint), isTrue);
+      expect(find.text('5/5'), findsOneWidget);
+      expect(find.text('<0.01'), findsOneWidget);
+      expect(find.text(l.speedRetransmit), findsOneWidget);
+      expect(find.text(l.speedContinue), findsOneWidget);
+      await tap(tester, 'IPv6');
+      expect(find.text('2/3'), findsOneWidget);
+      expect(find.text('KiB'), findsOneWidget);
+      expect(find.text('1.50'), findsOneWidget);
+      expect(find.text('${l.speedPartial} · ${l.timeout}'), findsOneWidget);
+      expect(find.text(l.speedContinue), findsNothing);
+      await tester.tap(find.byType(SpeedTableRow));
+      await tester.pumpAndSettle();
+      expect(find.text(endpoint), findsOneWidget);
+      expect(find.text('1.5 KiB'), findsOneWidget);
+      expect(find.text('<0.01%'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SpeedDetails),
+          matching: find.text('${l.speedPartial} · ${l.timeout}'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining(l.networkTimeoutError), findsNothing);
+      expect(find.text(l.speedEntryFamily), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'dual-stack screening continues with the selected IP version only',
@@ -362,6 +426,8 @@ void main() {
       await tap(tester, l.speedStart);
       await tap(tester, 'IPv6');
       await tap(tester, l.speedContinue);
+      expect(find.text('0 MB / 30 MB'), findsOneWidget);
+      await tap(tester, 'Node 0');
       expect(find.text('3 MB / 30 MB'), findsOneWidget);
       await tap(tester, '${l.speedStart} · 1');
       await tap(tester, l.speedConfirmed);
@@ -395,7 +461,7 @@ void main() {
         l.upload,
         l.download,
         l.speedReach,
-        l.delay,
+        l.speedLatency,
         l.speedJitter,
         l.speedRetransmit,
       ]) {
@@ -491,7 +557,7 @@ void main() {
   ) async {
     response = (request, abort) async {
       if (request.proxy == 'Node 0') throw TimeoutException('guard');
-      return measurement(request, short: true);
+      return measurement(request, short: true, family: SpeedFamily.v4);
     };
     await pump(tester, size: const Size(1280, 720), remote: true);
     final l = currentAppLocalizations;
@@ -501,6 +567,10 @@ void main() {
     await tap(tester, l.speedConfirmed);
     expect(find.byType(SpeedSetup), findsNothing);
     expect(find.text(l.speedUnconfirmed), findsOneWidget);
+    expect(find.text(l.speedUnknownFamily), findsOneWidget);
+    expect(find.text(l.timeout), findsOneWidget);
+    expect(find.text('${l.speedTested} 1 / 1 · 3 MB'), findsOneWidget);
+    expect(find.text('${l.speedRound} 2 / 2 · 3 MB'), findsOneWidget);
     expect(find.text(l.speedShort), findsWidgets);
     expect(find.text(l.speedBars), findsNothing);
     expect(tester.takeException(), isNull);

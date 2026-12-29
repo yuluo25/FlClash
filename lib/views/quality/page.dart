@@ -1,9 +1,10 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/database/quality.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/quality/history.dart';
-import 'package:fl_clash/providers/config.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/quality.dart';
 import 'package:fl_clash/providers/quality_history.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -12,21 +13,24 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chart.dart';
-import 'focus.dart';
+import 'compare.dart';
+import 'metrics.dart';
+import 'node.dart';
+import 'settings.dart';
 import 'speed/page.dart';
-import 'speed/session.dart';
+import 'speed/records.dart';
 import 'summary.dart';
 
 void showQuality(
   BuildContext context, {
   String? label,
-  QualityWindow window = QualityWindow.live,
+  QualityWindow window = QualityWindow.hour,
 }) {
-  showNestedSheet<void>(
-    context,
-    builder: (_) => QualityPage(
-      label: label,
-      initial: label == null ? window : QualityWindow.day,
+  unawaited(
+    showNestedSheet<void>(
+      context,
+      detents: const [.9],
+      builder: (_) => QualityPage(label: label, initial: window),
     ),
   );
 }
@@ -38,18 +42,10 @@ void showSpeedTest(BuildContext context, {String? node}) {
 }
 
 class QualityPage extends ConsumerStatefulWidget {
-  const QualityPage({
-    super.key,
-    this.node,
-    this.label,
-    this.initial = QualityWindow.live,
-    this.focus = QualityFocus.all,
-  });
+  const QualityPage({super.key, this.label, this.initial = QualityWindow.hour});
 
-  final String? node;
   final String? label;
   final QualityWindow initial;
-  final QualityFocus focus;
 
   @override
   ConsumerState<QualityPage> createState() => _QualityPageState();
@@ -57,351 +53,237 @@ class QualityPage extends ConsumerStatefulWidget {
 
 class _QualityPageState extends ConsumerState<QualityPage>
     with WidgetsBindingObserver, ActivePollingMixin<QualityPage> {
-  late final _controller = sheetScrollController(context);
-  late var _window = widget.initial;
-  late var _focus = widget.focus;
-  bool _busy = false;
-
-  QualityMonitor get _monitor => ref.read(qualityMonitorProvider.notifier);
+  late QualityWindow _window = widget.initial;
+  late String? _label = widget.label;
+  bool _active = false;
+  ({String node, QualityMetric value})? _metric;
 
   @override
   Duration get pollInterval => const Duration(seconds: 2);
 
   @override
   Future<void> poll(PollGuard isCurrent) async {
-    if (ref.read(qualityMonitorProvider).options.enabled) {
-      await _monitor.collect();
+    if (!_active && ref.read(qualityMonitorProvider).options.enabled) {
+      await ref.read(qualityMonitorProvider.notifier).collect();
     }
   }
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  void _settings() =>
+      unawaited(pushNestedPage<void>(context, const QualitySettingsPage()));
+  void _glossary() =>
+      unawaited(pushNestedPage<void>(context, const QualityGlossary()));
 
-  Future<void> _change(Future<void> Function() work) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await work();
-    } finally {
-      if (mounted) setState(() => _busy = false);
+  Future<void> _choose(String node, {bool compare = false}) async {
+    final profile = ref.read(currentProfileIdProvider);
+    final choice = await pushNestedPage<QualityChoice>(
+      context,
+      QualityNodeList(node: node, window: _window, compare: compare),
+    );
+    if (!mounted ||
+        choice == null ||
+        ref.read(currentProfileIdProvider) != profile) {
+      return;
     }
+    setState(() {
+      if (choice.name != node) _metric = null;
+      _label = choice.name;
+      _window = choice.window;
+    });
   }
 
-  Future<void> _clear() async {
+  Widget _selector(Proxy node) {
     final l = context.appLocalizations;
-    final yes = await dialogs.showMessage(
-      context: context,
-      title: l.qualityClear,
-      message: TextSpan(text: l.qualityClearHint),
-      confirmText: l.clearText,
-      destructive: true,
-    );
-    if (yes == true && mounted) await _change(_monitor.clear);
-  }
-
-  Future<void> _target(QualityOptions options) async {
-    final targets = await showFormSheet<FocusTargets>(
-      context: context,
-      builder: (_) => FocusForm(options: options),
-    );
-    if (!mounted || targets == null) return;
-    setState(() => _focus = QualityFocus.all);
-    await _change(
-      () => _monitor.change(app: targets.app, service: targets.service),
-    );
-  }
-
-  void _openProfile(LineProfile profile) {
-    Navigator.of(context).push(
-      PagedSheetRoute<void>(
-        builder: (_) => QualityPage(
-          node: profile.id,
-          label: profile.label,
-          focus: _focus,
-          initial: _window == QualityWindow.week ? _window : QualityWindow.day,
-        ),
-      ),
-    );
-  }
-
-  Widget _controls(QualityState state) {
-    final l = context.appLocalizations;
-    final options = state.options;
-    final focus = [
-      options.app,
-      options.service,
-    ].where((s) => s.isNotEmpty).join(' · ');
-    return QualityPanel(
-      children: [
-        Row(
-          spacing: 12,
-          children: [
-            Expanded(
-              child: Text(
-                l.qualityRecord,
-                style: AppTextStyle.headline.of(context),
+    return Card(
+      radius: AppCorner.xl,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      inert: true,
+      child: Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            flex: 3,
+            child: Semantics(
+              button: true,
+              label: l.qualityPicker,
+              child: PressSurface(
+                fill: Colors.transparent,
+                shape: AppShape.md,
+                onPressed: () => _choose(node.name),
+                child: Row(
+                  children: [
+                    Expanded(child: QualityNode(proxy: node)),
+                    const GlyphIcon(AppGlyphs.chevronDown, size: 17),
+                  ],
+                ),
               ),
             ),
-            Semantics(
-              label: l.qualityRecord,
-              child: Switch(
-                value: options.enabled,
-                onChanged: !state.ready || _busy
-                    ? null
-                    : (on) => _change(() => _monitor.change(enabled: on)),
-              ),
-            ),
-          ],
-        ),
-        QualityNote(l.qualityPrivacy),
-        if (focus.isNotEmpty) QualityNote(focus),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            TonalButton(
-              label: l.qualityFocus,
-              onPressed: !state.ready || _busy ? null : () => _target(options),
-            ),
-            TonalButton(
-              label: l.speedTestTitle,
-              onPressed: () => showSpeedTest(context),
-            ),
-          ],
-        ),
-        if (options.app.isNotEmpty || options.service.isNotEmpty)
-          SegmentedControl<QualityFocus>(
-            segments: [
-              (QualityFocus.all, l.connectionsAll),
-              if (options.app.isNotEmpty) (QualityFocus.app, l.app),
-              if (options.service.isNotEmpty) (QualityFocus.service, l.domain),
-            ],
-            value: _focus,
-            onChanged: (v) => setState(() => _focus = v),
           ),
-      ],
-    );
-  }
-
-  Widget _periods() {
-    final l = context.appLocalizations;
-    return SegmentedControl<QualityWindow>(
-      segments: [
-        (QualityWindow.live, l.qualityFive),
-        (QualityWindow.hour, l.qualityHour),
-        (QualityWindow.day, l.qualityDay),
-        (QualityWindow.week, l.qualityWeek),
-      ],
-      value: _window,
-      onChanged: (window) => setState(() => _window = window),
-    );
-  }
-
-  Widget _verdict(QualityHistory history, QualityOptions options) {
-    final muted = options.mutedUntil > DateTime.now().millisecondsSinceEpoch;
-    return QualityVerdict(
-      history: history,
-      muted: muted,
-      mute: () => _change(
-        () => _monitor.change(
-          mutedUntil: muted
-              ? 0
-              : DateTime.now().millisecondsSinceEpoch + 60 * qualityMinute,
-        ),
+          Flexible(
+            flex: 2,
+            child: TonalButton(
+              label: _active ? l.qualityBatch : l.qualityCompare,
+              glyph: _active ? AppGlyphs.speed : AppGlyphs.swap,
+              onPressed: _active
+                  ? () => showSpeedTest(context)
+                  : () => _choose(node.name, compare: true),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  List<Widget> _content(
-    QualityState state,
-    QualityHistory? history,
-    bool error,
-  ) {
+  Widget _links() {
     final l = context.appLocalizations;
-    final detail = widget.label != null && history?.profiles.length == 1;
-    final label = widget.label;
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      children: [
+        TextButton.icon(
+          onPressed: _glossary,
+          icon: const GlyphIcon(AppGlyphs.info, size: 17),
+          label: Text(l.qualityGlossary),
+        ),
+        TextButton.icon(
+          onPressed: _settings,
+          icon: const GlyphIcon(AppGlyphs.settings, size: 17),
+          label: Text(l.qualitySettings),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _daily(String node, bool enabled, bool failed) {
+    final l = context.appLocalizations;
+    final query = nodeQuery(ref, node, _window);
+    final data = ref.watch(qualityHistoryProvider(query));
+    final history = data.value;
+    final connected = ref.watch(coreStatusProvider) == CoreStatus.connected;
+    final paused = !enabled
+        ? l.qualityNoTracking
+        : !connected
+        ? l.qualityStopped
+        : null;
     return [
-      if (label == null || !state.options.enabled) _controls(state),
-      if (error || state.failed)
+      if (paused != null)
+        Row(
+          spacing: 6,
+          children: [
+            Expanded(child: QualityNote('$paused · ${l.qualityHistoryOnly}')),
+            if (!enabled)
+              Flexible(
+                child: TextButton(
+                  onPressed: _settings,
+                  child: Text(l.qualitySettings),
+                ),
+              ),
+          ],
+        ),
+      QualityPeriods(
+        window: _window,
+        onChanged: (w) => setState(() => _window = w),
+      ),
+      if (failed || data.hasError)
         QualityPanel(
           children: [
             QualityNote(l.qualityError, warning: true),
-            TonalButton(
-              label: l.retry,
-              onPressed: () {
-                ref.invalidate(qualityHistoryProvider);
-                unawaited(_monitor.collect(force: true));
+            TextButton(
+              onPressed: () async {
+                await ref
+                    .read(qualityMonitorProvider.notifier)
+                    .collect(force: true);
+                if (mounted) ref.invalidate(qualityHistoryProvider(query));
               },
+              child: Text(l.retry),
             ),
           ],
         ),
-      _periods(),
-      if (label != null && _canTest(state, history)) _ManualResult(name: label),
       if (history != null && history.profiles.isNotEmpty) ...[
-        if (detail) ProfileSummary(profile: history.profiles.single),
-        if (label == null || detail) ...[
-          QualityPanel(
-            children: [
-              Text(l.qualityTrend, style: AppTextStyle.headline.of(context)),
-              QualityChart(history: history),
-            ],
-          ),
-          QualitySummary(history: history),
-          if (_focus != QualityFocus.all)
-            ComparisonSummary(sample: history.comparison),
-          _verdict(history, state.options),
-        ],
-        if (!detail)
-          Text(l.qualityNodes, style: AppTextStyle.headline.of(context)),
-      ] else if (history != null && !error)
-        QualityPanel(children: [QualityNote(l.qualityEmpty)]),
+        QualityChart(
+          key: ValueKey(query.lookup),
+          history: history,
+          node: node,
+          metric: _metric?.node == node ? _metric?.value : null,
+          onMetric: (value) =>
+              setState(() => _metric = (node: node, value: value)),
+        ),
+        QualitySummary(history: history),
+      ] else if (data.isLoading)
+        const SizedBox(height: 130, child: Center(child: ActivityIndicator()))
+      else if (!failed && !data.hasError)
+        QualityPanel(
+          children: [
+            Text(l.qualityEmpty, style: AppTextStyle.headline.of(context)),
+            QualityNote(l.qualityEmptyTip),
+          ],
+        ),
+      _links(),
     ];
-  }
-
-  String _lookup(QualityOptions options, String name) => options.lookup(
-    name,
-    ref.read(currentProfileIdProvider)?.toString() ?? '',
-  );
-
-  bool _canTest(QualityState state, QualityHistory? history) {
-    if (widget.node == null) return true;
-    final line = history?.profiles.firstOrNull;
-    return line != null &&
-        line.lookup.isNotEmpty &&
-        line.lookup == _lookup(state.options, line.label);
-  }
-
-  Widget _list(QualityState status, QualityHistory? history, bool error) {
-    final l = context.appLocalizations;
-    final content = _content(status, history, error);
-    final detail = widget.label != null && history?.profiles.length == 1;
-    final profiles = detail
-        ? const <LineProfile>[]
-        : history?.profiles ?? const <LineProfile>[];
-    final events = widget.label != null && history?.profiles.isEmpty == true
-        ? const <QualityEvent>[]
-        : history?.events ?? const <QualityEvent>[];
-    final issues = history?.issues ?? const <QualityIssue>[];
-    final extra = issues.length > 1 && (widget.label == null || detail)
-        ? issues.length
-        : 0;
-    final padding = context.listInsets.page(
-      top: context.contentTopPadding + 8,
-      bottom: 24 + context.bottomInset,
-    );
-    return ArrivalCacheExtentBuilder(
-      builder: (extent) => PrismListView(
-        controller: _controller,
-        scrollCacheExtent: extent,
-        itemCount:
-            content.length +
-            profiles.length +
-            extra +
-            (events.isEmpty ? 0 : events.length + 1),
-        padding: padding,
-        gap: 12,
-        itemBuilder: (context, i) {
-          if (i < content.length) return content[i];
-          final pos = i - content.length;
-          if (pos < profiles.length) {
-            final profile = profiles[pos];
-            return ProfileSummary(
-              profile: profile,
-              onTap: () => _openProfile(profile),
-            );
-          }
-          final index = pos - profiles.length;
-          if (index < extra) {
-            if (index == 0) {
-              return Text(
-                l.qualityIncidents,
-                style: AppTextStyle.headline.of(context),
-              );
-            }
-            return QualityPanel(
-              children: [IssueEvidence(issue: issues[index])],
-            );
-          }
-          if (index == extra) {
-            return Text(
-              l.qualityEvents,
-              style: AppTextStyle.headline.of(context),
-            );
-          }
-          final event = events[index - extra - 1];
-          return QualityValue(
-            qualityEventName(l, event, history!),
-            qualityTime(event.at, day: true),
-          );
-        },
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    final (options, ready, failed) = ref.watch(
-      qualityMonitorProvider.select((s) => (s.options, s.ready, s.failed)),
+    final (ready, enabled, failed) = ref.watch(
+      qualityMonitorProvider.select(
+        (s) => (s.ready, s.options.enabled, s.failed),
+      ),
     );
-    final status = QualityState(options: options, ready: ready, failed: failed);
-    final profile = widget.label == null
-        ? null
-        : ref.watch(currentProfileIdProvider);
-    final data = ref.watch(
-      qualityHistoryProvider((
-        window: _window,
-        node: widget.node,
-        focus: _focus,
-        lookup: widget.node == null && widget.label != null
-            ? options.lookup(widget.label!, profile?.toString() ?? '')
-            : null,
-      )),
-    );
+    ref.listen(currentProfileIdProvider, (old, next) {
+      if (old != next) {
+        setState(() {
+          _label = null;
+          _metric = null;
+        });
+      }
+    });
+    final source = ref.watch(qualityNodesProvider);
+    final node =
+        ref.watch(qualityNodeProvider(_label)) ??
+        ref.watch(qualityNodeProvider(null));
     return Scaffold(
-      title: widget.label ?? l.qualityTitle,
-      isLoading: !status.ready || data.isLoading && !data.hasValue,
+      title: l.qualityTitle,
+      isLoading: !ready || source.isLoading,
       iconActions: [
-        if (_canTest(status, data.value))
-          IconButtonData(
-            glyph: AppGlyphs.speed,
-            tooltip: l.speedTestTitle,
-            onPressed: () => showSpeedTest(context, node: widget.label),
-          ),
+        IconButtonData(
+          glyph: AppGlyphs.info,
+          tooltip: l.qualityGlossary,
+          onPressed: _glossary,
+        ),
+        IconButtonData(
+          glyph: AppGlyphs.settings,
+          tooltip: l.qualitySettings,
+          onPressed: _settings,
+        ),
       ],
-      menuItems: [
-        if (widget.label == null)
-          PopupMenuItem(
-            glyph: AppGlyphs.delete,
-            label: l.qualityClear,
-            onPressed: _clear,
-          ),
-      ],
-      body: _list(status, data.value, data.hasError),
-    );
-  }
-}
-
-class _ManualResult extends ConsumerWidget {
-  const _ManualResult({required this.name});
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final last = ref.watch(speedLatestProvider(name));
-    if (last == null) return const SizedBox.shrink();
-    final l = context.appLocalizations;
-    final r = last.result;
-    return QualityPanel(
-      children: [
-        QualityValue(l.qualityLastTest, last.time.showFull),
-        QualityValue(l.delay, qualityMillis(r.latencyMs?.toDouble())),
-        QualityValue(l.speedRetransmit, qualityRatio(r.retransmission)),
-      ],
+      body: QualityList(
+        key: ValueKey(_active),
+        children: [
+          if (source.hasError)
+            QualityNote(l.qualityError, warning: true)
+          else if (node == null)
+            QualityPanel(
+              children: [
+                Text(
+                  l.qualityNoNodes,
+                  style: AppTextStyle.headline.of(context),
+                ),
+                QualityNote(l.qualityNoNodesTip),
+              ],
+            )
+          else ...[
+            _selector(node),
+            SegmentedControl<bool>(
+              segments: [(false, l.qualityDaily), (true, l.qualityActive)],
+              value: _active,
+              onChanged: (v) => setState(() => _active = v),
+            ),
+            if (_active)
+              NodeTestRecords(key: ValueKey(node.name), node: node.name)
+            else
+              ..._daily(node.name, enabled, failed),
+          ],
+        ],
+      ),
     );
   }
 }

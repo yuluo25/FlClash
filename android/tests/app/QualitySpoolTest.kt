@@ -20,12 +20,14 @@ class QualitySpoolTest {
 
     private class Source : QualitySource {
         var enabled = false
+        var settings: JsonObject? = null
         var pending = 10L
         var failAck = false
         var takes = 0
 
         override fun configure(params: JsonObject) {
             enabled = params.get("enabled").asBoolean
+            settings = params
         }
 
         override fun take(): JsonObject = JsonObject().apply {
@@ -66,6 +68,27 @@ class QualitySpoolTest {
         assertNull(next.read())
         assertFalse(source.enabled)
         assertTrue(dir.listFiles()!!.isEmpty())
+    }
+
+    @Test
+    fun legacyFiltersAreDroppedBeforeTheFirstBackgroundReadAndOnReconfigure() {
+        val dir = temp.newFolder()
+        val source = Source()
+        val expected = JsonParser.parseString(on).asJsonObject.apply { addProperty("scope", "9") }
+        val legacy = expected.deepCopy().apply {
+            addProperty("app", "browser")
+            addProperty("service", "example.test")
+        }.toString()
+        val file = File(dir, "options")
+        file.writeText(legacy)
+        val spool = QualitySpool(dir, source)
+        spool.collect()
+        assertEquals(expected, source.settings)
+        assertEquals(expected, JsonParser.parseString(file.readText()))
+        spool.configure(legacy)
+        assertEquals(expected, source.settings)
+        assertEquals(expected, JsonParser.parseString(file.readText()))
+        assertTrue(File(dir, "10.json").exists())
     }
 
     @Test

@@ -14,10 +14,6 @@ import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/quality.dart';
-import 'package:fl_clash/providers/quality_history.dart';
-import 'package:fl_clash/features/quality/history.dart';
-import 'package:fl_clash/views/quality/page.dart';
-import 'package:fl_clash/ui/ui.dart' show rootNavigatorKey;
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/views/quality/speed/session.dart';
 import 'package:flutter/widgets.dart';
@@ -45,27 +41,13 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
   var _shownSince = 0;
   bool _usageOn = false;
   Timer? _usageTimer;
-  int _lastNotice = 0;
 
   static const _usageInterval = Duration(minutes: 1);
 
   static const _pausedAway = ['connections', 'counters', 'dns', 'logs'];
 
   void _listenToQuality() {
-    ref.listenManual(qualityNoticeProvider, (_, issue) {
-      if (issue == null || issue.at <= _lastNotice) return;
-      final show = issue.at - _lastNotice > 120000;
-      _lastNotice = issue.at;
-      if (!show) return;
-      dialogs.showBanner(
-        currentAppLocalizations.qualityNotice,
-        level: BannerLevel.warning,
-        onTap: () {
-          final context = rootNavigatorKey.currentContext;
-          if (context != null) showQuality(context, window: QualityWindow.hour);
-        },
-      );
-    });
+    ref.read(qualityMonitorProvider);
     ref.listenManual(speedTestRunningProvider, (previous, running) {
       if (previous == running) return;
       unawaited(

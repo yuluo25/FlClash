@@ -146,22 +146,25 @@ void main() {
     expect((await db.points(at - qualityMinute, at)).single.sent, 8192);
   });
 
-  test('enabling or clearing mid-test cannot turn on alerting', () async {
-    await monitor.mark(QualityEventKind.testStart);
-    await monitor.change(enabled: true);
-    expect(
-      (await db.lastTest(at + qualityMinute))?.kind,
-      QualityEventKind.testStart,
-    );
-    await monitor.clear();
-    expect(
-      (await db.events(0, at + qualityMinute)).single.kind,
-      QualityEventKind.testStart,
-    );
-    await monitor.mark(QualityEventKind.testEnd);
-    expect(
-      (await db.lastTest(at + qualityMinute))?.kind,
-      QualityEventKind.testEnd,
-    );
-  });
+  test(
+    'enabling or clearing during an active test keeps its start marker',
+    () async {
+      await monitor.mark(QualityEventKind.testStart);
+      await monitor.change(enabled: true);
+      expect(
+        (await db.lastTest(at + qualityMinute))?.kind,
+        QualityEventKind.testStart,
+      );
+      await monitor.clear();
+      expect(
+        (await db.events(0, at + qualityMinute)).single.kind,
+        QualityEventKind.testStart,
+      );
+      await monitor.mark(QualityEventKind.testEnd);
+      expect(
+        (await db.lastTest(at + qualityMinute))?.kind,
+        QualityEventKind.testEnd,
+      );
+    },
+  );
 }

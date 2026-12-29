@@ -3,15 +3,14 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/api/dto.dart';
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/models/custom_proxy_names.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../node.dart';
 import 'parts.dart';
 import 'progress.dart';
 import 'results.dart';
@@ -19,45 +18,27 @@ import 'run.dart';
 import 'session.dart';
 import 'setup.dart';
 
-List<Proxy> speedNodes(List<Group> groups) {
-  final excluded = {
-    ...reservedCustomProxyNames,
-    for (final group in groups) group.name,
-  }..remove('DIRECT');
-  final nodes = <String, Proxy>{};
-  for (final group in groups) {
-    for (final proxy in group.all) {
-      if (proxy.name.isEmpty ||
-          excluded.contains(proxy.name) ||
-          nodes.containsKey(proxy.name)) {
-        continue;
-      }
-      final type = proxy.type.toLowerCase();
-      if (const {
-        'reject',
-        'reject-drop',
-        'pass',
-        'dns',
-        'rematch',
-      }.contains(type)) {
-        continue;
-      }
-      nodes[proxy.name] = proxy;
-    }
-  }
-  return nodes.values.toList(growable: false);
-}
-
-final _nodesProvider = FutureProvider.autoDispose<List<Proxy>>((ref) {
-  final groups = ref.watch(groupsProvider);
-  final count = groups.fold<int>(0, (sum, group) => sum + group.all.length);
-  return count < 2000 ? speedNodes(groups) : compute(speedNodes, groups);
-});
+export 'package:fl_clash/core/api/dto.dart' show SpeedMode;
 
 class SpeedTestPage extends ConsumerStatefulWidget {
-  const SpeedTestPage({super.key, this.node});
+  const SpeedTestPage({super.key, this.node, this.mode})
+    : _archive = null,
+      _family = null;
+
+  const SpeedTestPage.results({
+    super.key,
+    required this.node,
+    required SpeedRun run,
+    required SpeedFamily family,
+  }) : _archive = run,
+       _family = family,
+       mode = null;
+
+  final SpeedRun? _archive;
+  final SpeedFamily? _family;
 
   final String? node;
+  final SpeedMode? mode;
 
   @override
   ConsumerState<SpeedTestPage> createState() => _SpeedTestPageState();
@@ -65,7 +46,7 @@ class SpeedTestPage extends ConsumerStatefulWidget {
 
 class _SpeedTestPageState extends ConsumerState<SpeedTestPage> {
   var _query = '';
-  var _showResults = false;
+  late SpeedRun? _showing = widget._archive;
   SpeedRun? _mine;
   SpeedRun? _repeat;
   SpeedFamily? _candidates;
@@ -82,14 +63,11 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage> {
     final upload = plan.mode == SpeedMode.deep;
     final note = [
       '${l.speedEndpoint}  ${plan.endpoint}',
-      if (plan.serviceUrl case final service?) '${l.speedService}  $service',
       '${l.speedNodes}  ${plan.nodes.length}',
       '${l.speedFamily}  ${speedNetworkName(l, plan.network)}',
       '${l.speedTargets}  ${plan.count}',
-      if (plan.nodes.contains('DIRECT')) l.speedDirectWarning,
       if (plan.endpoint != speedDefaultEndpoint) l.speedEndpointHint,
-      if (plan.serviceUrl != null) l.speedServiceHint,
-      if (upload) '${l.speedUsed}  ${speedAmount(plan.plannedBytes)}',
+      if (upload) '${l.speedUsed}  ${speedAmount(plan.count * plan.cap)}',
       '',
       if (upload) l.speedConfirmHint,
       upload ? l.speedDeepHint : l.speedQuickHint,
@@ -114,12 +92,14 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage> {
     try {
       if (!await _confirm(plan) || !mounted) return;
       final after = ref.read(routeTrackerProvider);
-      final nodes = ref.read(_nodesProvider).value ?? const <Proxy>[];
+      final nodes =
+          ref.read(qualityNodesProvider).asData?.value ?? const <Proxy>[];
       final current = {for (final node in nodes) node.name};
       if (profile != ref.read(currentProfileIdProvider) ||
           ref.read(coreStatusProvider) != CoreStatus.connected ||
           revision == null ||
           revision != ref.read(coreHandlerProvider).api.readySession ||
+          before.synced != after.synced ||
           before.hostEpoch != after.hostEpoch ||
           before.proxied != after.proxied ||
           before.picks != after.picks ||
@@ -137,7 +117,9 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage> {
       unawaited(controller.start(plan));
       _mine = ref.read(speedSessionProvider)?.run;
       setState(() {
-        _showResults = true;
+        _showing = _mine;
+        _repeat = null;
+        _candidates = null;
         _query = '';
       });
     } finally {
@@ -145,70 +127,91 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage> {
     }
   }
 
-  void _configure(SpeedRun run, {SpeedFamily? candidates}) {
+  void _configure(SpeedRun? run, {SpeedFamily? candidates}) {
     setState(() {
-      _showResults = false;
+      _showing = null;
       _repeat = run;
       _candidates = candidates;
       _query = '';
     });
   }
 
+  Future<void> _clear() async {
+    final l = context.appLocalizations;
+    final session = ref.read(speedSessionProvider);
+    final yes = await dialogs.showMessage(
+      context: context,
+      title: l.speedClearRecords,
+      message: TextSpan(text: l.speedClearRecordsHint),
+      confirmText: l.clearText,
+      destructive: true,
+    );
+    if (!mounted || yes != true || session != ref.read(speedSessionProvider)) {
+      return;
+    }
+    ref.read(speedSessionProvider.notifier).clear();
+    _configure(null);
+  }
+
+  Widget _results(SpeedRun run, bool stale) {
+    final l = context.appLocalizations;
+    return Scaffold(
+      title: l.speedResults,
+      primaryAction: IconButtonData(
+        glyph: AppGlyphs.refresh,
+        tooltip: l.speedRetest,
+        onPressed: () => _configure(stale ? null : run),
+      ),
+      menuItems: [
+        PopupMenuItem(
+          glyph: AppGlyphs.delete,
+          label: l.clearAll,
+          danger: true,
+          onPressed: _clear,
+        ),
+      ],
+      body: SpeedResults(
+        key: ObjectKey(run),
+        run: run,
+        stale: stale,
+        initialFamily: widget._archive == run ? widget._family : null,
+        onContinue: (family) => _configure(run, candidates: family),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    final session = ref.watch(
-      speedSessionProvider.select(
-        (s) =>
-            s == null ? null : (run: s.run, running: s.running, stale: s.stale),
-      ),
-    );
-    if (session?.running ?? false) {
+    if (ref.watch(speedTestRunningProvider)) {
+      final run = ref.read(speedSessionProvider)!.run;
       return PopScope(
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) _mine?.cancel();
         },
         child: Scaffold(
           title: l.speedRunning,
-          body: SpeedProgress(run: session!.run),
+          body: SpeedProgress(run: run),
         ),
       );
     }
-    if (_showResults && session != null) {
-      return Scaffold(
-        title: l.speedResults,
-        primaryAction: IconButtonData(
-          glyph: AppGlyphs.refresh,
-          tooltip: l.speedRetest,
-          onPressed: () => _configure(session.run),
-        ),
-        menuItems: [
-          PopupMenuItem(
-            glyph: AppGlyphs.delete,
-            label: l.clearAll,
-            onPressed: () {
-              ref.read(speedSessionProvider.notifier).clear();
-              setState(() {
-                _showResults = false;
-                _repeat = null;
-                _candidates = null;
-              });
-            },
-          ),
-        ],
-        body: SpeedResults(
-          key: ObjectKey(session.run),
-          run: session.run,
-          stale: session.stale,
-          onContinue: (family) => _configure(session.run, candidates: family),
-        ),
-      );
+    final session = ref.watch(speedSessionProvider);
+    final showing = _showing;
+    if (showing != null &&
+        session != null &&
+        (session.run == showing || session.contains(showing))) {
+      return _results(showing, !session.contains(showing));
     }
-    final nodes = ref.watch(_nodesProvider);
+    final node = widget.node;
+    final latest = node == null
+        ? session?.history.firstOrNull
+        : ref.watch(speedRecordsProvider(node)).firstOrNull;
+    final nodes = ref.watch(qualityNodesProvider);
     final ready = ref.watch(coreStatusProvider) == CoreStatus.connected;
     final profile = ref.watch(currentProfileIdProvider);
-    final repeat = session?.stale == false && session?.run == _repeat
-        ? _repeat
+    final previous = _repeat;
+    final repeat = previous != null && session?.contains(previous) == true
+        ? previous
         : null;
     final candidates = repeat == null ? null : _candidates;
     return Scaffold(
@@ -218,11 +221,11 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage> {
       ),
       searchInBar: true,
       iconActions: [
-        if (session != null)
+        if (latest != null)
           IconButtonData(
             glyph: AppGlyphs.clock,
             tooltip: l.speedResults,
-            onPressed: () => setState(() => _showResults = true),
+            onPressed: () => setState(() => _showing = latest),
           ),
       ],
       body: NullStatusSwitcher(
@@ -233,14 +236,15 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage> {
               ? l.coreStopped
               : nodes.hasError
               ? l.error
-              : l.proxyGroupEmpty,
+              : l.qualityNoNodes,
           illustration: NullStatusIllustration.data,
         ),
         child: SpeedSetup(
-          key: ValueKey((profile, repeat, candidates)),
+          key: ValueKey((profile, node, widget.mode, repeat, candidates)),
           nodes: nodes.value ?? const [],
           query: _query.trim().toLowerCase(),
           node: widget.node,
+          mode: widget.mode,
           repeat: repeat,
           candidates: candidates,
           onStart: _start,

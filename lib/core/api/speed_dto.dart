@@ -56,6 +56,8 @@ class SpeedResult {
     this.uploadMs,
     this.downloadBps,
     this.uploadBps,
+    this.tcpSentBytes,
+    this.tcpRetransmittedBytes,
     this.retransmission,
     this.retransmissionReason,
     this.serviceStatus,
@@ -82,6 +84,8 @@ class SpeedResult {
   final double? uploadMs;
   final double? downloadBps;
   final double? uploadBps;
+  final int? tcpSentBytes;
+  final int? tcpRetransmittedBytes;
   final double? retransmission;
   final String? retransmissionReason;
   final int? serviceStatus;
@@ -112,6 +116,8 @@ class SpeedResult {
     uploadMs: (json['uploadMs'] as num?)?.toDouble(),
     downloadBps: (json['downloadBps'] as num?)?.toDouble(),
     uploadBps: (json['uploadBps'] as num?)?.toDouble(),
+    tcpSentBytes: json['tcpSentBytes'] as int?,
+    tcpRetransmittedBytes: json['tcpRetransmittedBytes'] as int?,
     retransmission: (json['retransmission'] as num?)?.toDouble(),
     retransmissionReason: json['retransmissionReason'] as String?,
     serviceStatus: json['serviceStatus'] as int?,

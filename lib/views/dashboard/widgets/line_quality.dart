@@ -4,7 +4,9 @@ import 'package:fl_clash/providers/quality.dart';
 import 'package:fl_clash/providers/quality_history.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
-import 'package:fl_clash/views/quality/chart.dart';
+import 'package:fl_clash/views/quality/metrics.dart';
+import 'package:fl_clash/views/quality/node.dart';
+import 'package:fl_clash/views/quality/plot.dart';
 import 'package:fl_clash/views/quality/page.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -34,7 +36,7 @@ class LineQualityCard extends ConsumerWidget {
           );
     return DashboardCard(
       semanticLabel: l.qualityTitle,
-      onTap: () => showQuality(context),
+      onTap: () => showQuality(context, window: QualityWindow.live),
       child: Column(
         mainAxisSize: density.isDesktop ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -78,7 +80,13 @@ class _LiveLineState extends ConsumerState<_LiveLine>
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    final data = ref.watch(qualityHistoryProvider(liveQuality));
+    final node = ref.watch(qualityNodeProvider(null));
+    if (node == null) {
+      return Text(l.qualityNoNodes, style: AppTextStyle.footnote.of(context));
+    }
+    final data = ref.watch(
+      qualityHistoryProvider(nodeQuery(ref, node.name, QualityWindow.live)),
+    );
     final failed = ref.watch(qualityMonitorProvider.select((s) => s.failed));
     final history = data.value;
     if (history == null || history.profiles.isEmpty || failed) {
@@ -89,25 +97,18 @@ class _LiveLineState extends ConsumerState<_LiveLine>
         overflow: TextOverflow.ellipsis,
       );
     }
-    final label = history.profiles.length == 1
-        ? history.profiles.first.label
-        : l.qualityMultiple;
-    final stats = history.proxy.lastAt == 0 ? history.direct : history.proxy;
-    final alert = ref.watch(qualityNoticeProvider) != null;
-    return _Reading(label: label, alert: alert, stats: stats, history: history);
+    return _Reading(label: node.name, stats: history.proxy, history: history);
   }
 }
 
 class _Reading extends StatelessWidget {
   const _Reading({
     required this.label,
-    required this.alert,
     required this.stats,
     required this.history,
   });
 
   final String label;
-  final bool alert;
   final LineStats stats;
   final QualityHistory history;
 
@@ -117,23 +118,37 @@ class _Reading extends StatelessWidget {
     final compact = DashboardDensityScope.of(context).isDesktop;
     final style = AppTextStyle.caption1.of(context);
     final c = context.colorScheme;
+    final retransmit = stats.useBytes
+        ? qualityBytes(stats.rawResent)
+        : qualityRatio(stats.fraction);
+    final metric = stats.initialMetric;
+    final raw = stats.useBytes;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 3,
       children: [
-        Text(
+        EmojiText(
           '$label  ·  ${l.qualityFive}',
-          style: style.copyWith(color: alert ? c.warning : c.onSurfaceVariant),
+          style: style.copyWith(color: c.onSurfaceVariant),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        Expanded(child: QualityPlot(history: history)),
+        Expanded(
+          child: QualityPlot(series: QualitySeries(history, metric, raw)),
+        ),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
-            '${qualityMillis(stats.latency)}  ·  ${l.speedRetransmit} ${qualityRatio(stats.fraction)}'
-            '${compact ? '' : '  ·  ${l.qualityFailed} ${history.total.failed}'}',
+            [
+              '${metric.label(l, raw)} ${metric.format(l, metric.value(stats, raw, summary: true), raw)}',
+              if (metric != QualityMetric.retransmit)
+                '${l.qualityResent} $retransmit',
+              if (!compact &&
+                  metric != QualityMetric.failures &&
+                  stats.outcomes > 0)
+                '${l.qualityFailed} ${stats.failed}',
+            ].join('  ·  '),
             style: AppTextStyle.subheadline.of(context, emphasized: true),
           ),
         ),

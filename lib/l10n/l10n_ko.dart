@@ -5284,7 +5284,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mitmTrustNotGenerated => '생성되지 않음';
 
   @override
-  String get speedTestTitle => '상세 속도 테스트';
+  String get speedTestTitle => '능동 테스트';
 
   @override
   String get speedNodes => '테스트 노드';
@@ -5299,26 +5299,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get speedDeep => '상세 검사';
 
   @override
-  String get speedQuickHint => '대상마다 작은 요청을 5번 보냅니다. 헤더와 연결 설정에도 데이터가 사용됩니다.';
+  String get speedQuickHint => '대상마다 작은 요청을 최대 5번 보냅니다.';
 
   @override
-  String get speedDeepHint =>
-      '한 번에 대상 하나를 테스트합니다. 업로드와 다운로드는 한도를 공유하며 프로토콜과 재전송에는 추가 데이터가 사용됩니다.';
+  String get speedDeepHint => '요청 시간과 업로드 및 다운로드 속도를 측정합니다.';
 
   @override
   String get speedEndpoint => '테스트 사이트';
 
   @override
-  String get speedService => '대상 서비스(선택)';
-
-  @override
-  String get speedParallel => '동시 테스트 수';
-
-  @override
-  String get speedFamily => '대상 IP 버전';
-
-  @override
-  String get speedFamilyHint => '대상 주소에 적용됩니다. 자동 모드에서는 IP 버전을 확인하지 못할 수 있습니다.';
+  String get speedFamily => '테스트 사이트 IP 버전';
 
   @override
   String get speedInvalidUrl => '인증 정보, 쿼리, 프래그먼트가 없는 HTTPS URL을 입력하세요.';
@@ -5326,9 +5316,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get speedEndpointHint =>
       'GET /__down 및 POST /__up을 지원하는 허가된 서버를 사용하세요.';
-
-  @override
-  String get speedServiceHint => '대상마다 HEAD 요청을 한 번 더 보냅니다. 비워 두면 건너뜁니다.';
 
   @override
   String get speedBudget => '데이터 한도';
@@ -5347,7 +5334,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get speedConfirmHint =>
-      '서버가 테스트를 허용하는 경우에만 계속하세요. 선택한 노드를 통해 테스트 데이터를 주고받습니다.';
+      '선택한 노드로 테스트 데이터를 주고받습니다. 연결 설정, 헤더, 재전송에 데이터가 추가로 사용됩니다.';
 
   @override
   String get speedRunning => '테스트 중…';
@@ -5365,7 +5352,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get speedContinue => '상세 테스트할 노드 선택';
 
   @override
-  String get speedChanged => '네트워크 또는 설정이 변경되었습니다. 현재 경로를 비교하려면 다시 테스트하세요.';
+  String get speedChanged => '프록시 설정이나 네트워크가 변경되어 이 결과는 더 이상 유효하지 않습니다.';
 
   @override
   String get speedStopped => '중지되었습니다. 완료된 측정값은 유지됩니다.';
@@ -5390,10 +5377,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get speedRetransmit => '재전송';
 
   @override
-  String get speedReach => '연결';
-
-  @override
-  String get speedTarget => '서비스';
+  String get speedReach => '완료';
 
   @override
   String get speedComparison => '결과 비교';
@@ -5408,17 +5392,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get speedShort => '짧은 표본';
 
   @override
-  String get speedShortHint => '짧은 표본의 속도는 추정값입니다. 표본 크기를 늘려 확인하세요.';
+  String speedShortHint(Object direction) {
+    return '$direction 시간이 1초 미만이어서 속도는 참고용입니다.';
+  }
 
   @override
-  String get speedSmallRequest => '소규모 요청';
+  String get speedSmallRequest => '작은 요청 완료 / 시도';
 
   @override
-  String get speedDefinition =>
-      '지연 시간은 요청 시간의 중앙값이며 지터는 P90과 중앙값의 차이입니다. 재전송률은 첫 TCP 상대에 다시 보낸 바이트의 비율입니다.';
-
-  @override
-  String get speedUnknownFamily => 'IP 미확인';
+  String get speedUnknownFamily => 'IP 버전 미상';
 
   @override
   String get speedUncalibrated => '이 플랫폼은 보정되지 않음';
@@ -5433,13 +5415,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get speedUnreadable => '유효한 측정값을 받지 못했습니다.';
 
   @override
-  String get speedRouteFailure => '경로 또는 IP 버전을 사용할 수 없습니다.';
+  String get speedRouteFailure => '테스트 경로를 설정하지 못했습니다';
 
   @override
-  String get speedBadResponse => '테스트 서버가 요청을 거부했거나 처리하지 못했습니다.';
-
-  @override
-  String get speedServiceNote => 'HTTP 응답은 연결 가능 여부만 나타내며 접근 권한을 보장하지 않습니다.';
+  String get speedBadResponse => 'HTTP 요청 실패';
 
   @override
   String get speedConfirmed => '허용 및 테스트';
@@ -5448,37 +5427,105 @@ class AppLocalizationsKo extends AppLocalizations {
   String get speedChoose => '노드 선택';
 
   @override
-  String get speedSortHint => '열 제목을 누르면 정렬되고 다시 누르면 역순으로 바뀝니다.';
-
-  @override
-  String get speedCandidateHint => '한도 내에서 지연이 낮은 성공 노드를 선택했습니다. 시작 전에 확인하세요.';
+  String get speedCandidateHint => '계속 테스트할 노드를 선택하세요';
 
   @override
   String get speedProgress => '테스트 진행률';
 
   @override
-  String get speedLowLatency => '최저 지연 시간';
+  String get speedToggleLayout => '결과 레이아웃';
 
   @override
-  String get speedToggleLayout => '결과 레이아웃';
+  String get speedLatency => '시간';
+
+  @override
+  String get speedCountUnit => '회';
+
+  @override
+  String get speedNoRecords => '아직 테스트 기록이 없습니다';
+
+  @override
+  String get speedDetails => '테스트 세부 정보';
+
+  @override
+  String get speedRoundComparison => '이번 결과 비교';
+
+  @override
+  String get speedHistory => '이전 테스트';
+
+  @override
+  String get speedRequestTime => '요청 시간';
+
+  @override
+  String get speedVariation => '요청 시간 변동';
+
+  @override
+  String get speedRequests => '완료 / 시도';
+
+  @override
+  String get speedTcpSent => 'TCP 송신량';
+
+  @override
+  String get speedTcpResent => 'TCP 재전송량';
+
+  @override
+  String get speedUploadTime => '업로드 양 및 시간';
+
+  @override
+  String get speedDownloadTime => '다운로드 양 및 시간';
+
+  @override
+  String get speedTime => '테스트 시각';
+
+  @override
+  String get speedRound => '전체 테스트';
+
+  @override
+  String get speedTested => '테스트됨';
+
+  @override
+  String get speedClearRecords => '테스트 기록을 삭제할까요?';
+
+  @override
+  String get speedClearRecordsHint => '모든 노드의 테스트 결과를 삭제하고 일상 기록은 유지합니다.';
+
+  @override
+  String get speedDnsFailure => 'DNS 조회 실패';
+
+  @override
+  String get speedConnectionFailure => '연결 실패';
+
+  @override
+  String get speedTlsFailure => 'TLS 핸드셰이크 실패';
+
+  @override
+  String get speedIncomplete => '테스트 미완료';
 
   @override
   String get speedStopOnExit => '페이지를 나가면 테스트가 중지됩니다.';
 
   @override
-  String get qualityTitle => '회선 품질';
+  String get qualityTitle => '노드 품질';
 
   @override
-  String get qualityRecord => '회선 품질 기록';
+  String get qualityRecord => '노드 품질 기록';
 
   @override
-  String get qualityPrivacy => '기기에 7일간 보관합니다. 테스트 트래픽 없이 기존 연결을 관찰합니다.';
+  String get qualityPrivacy => '이 기기에 최대 7일간 보관합니다. 기록을 꺼도 기존 기록은 유지됩니다.';
 
   @override
-  String get qualityEmpty => '아직 일상 표본 없음';
+  String get qualityEmpty => '이 기간에 기록이 없습니다';
 
   @override
-  String get qualityError => '기록 또는 저장 오류입니다. 다시 시도하세요.';
+  String get qualityEmptyTip => '다른 기간을 선택하거나 능동 테스트 결과를 확인하세요.';
+
+  @override
+  String get qualityError => '데이터를 수집하거나 저장하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String qualityMinutes(int count) {
+    return '$count분';
+  }
 
   @override
   String get qualityFive => '5분';
@@ -5493,31 +5540,60 @@ class AppLocalizationsKo extends AppLocalizations {
   String get qualityWeek => '7일';
 
   @override
-  String get qualityTrend => '회선 추이';
+  String qualityTrend(String metric) {
+    return '$metric 추이';
+  }
 
   @override
   String get qualityRTT => 'TCP 지연';
 
   @override
-  String get qualityResent => '송신 재전송';
+  String get qualitySpread => '지연 변동';
 
   @override
-  String get qualityMissing => '유효한 표본 없음';
+  String get qualityResent => '송신 시 재전송';
 
   @override
-  String get qualityNonTcp => 'TCP 해당 없음';
+  String get qualityRatio => '송신 재전송률';
 
   @override
-  String get qualityRaw => '보정 전 · 바이트만 표시';
+  String get qualityBytes => '송신 재전송량';
 
   @override
-  String get qualityIdle => '전송 데이터 없음';
+  String get qualityShortRatio => '재전송률';
 
   @override
-  String get qualitySamples => 'RTT 표본';
+  String get qualityShortBytes => '재전송량';
+
+  @override
+  String get qualitySent => '송신량';
+
+  @override
+  String get qualityMissing => '표본 없음';
+
+  @override
+  String get qualityNonTcp => '이 프로토콜에는 TCP 데이터가 없습니다';
+
+  @override
+  String get qualityUnpaired => '전송 및 재전송 수치를 서로 대응시킬 수 없어 재전송 바이트만 표시합니다.';
+
+  @override
+  String get qualityRaw => '아직 보정되지 않아 재전송한 바이트 수만 표시합니다.';
+
+  @override
+  String get qualityShared => '공유 연결의 총 재전송량';
+
+  @override
+  String get qualityIdle => '이 기간에 유효한 송신 표본이 없습니다';
+
+  @override
+  String get qualitySamples => '지연 표본';
 
   @override
   String get qualityFailed => '연결 실패';
+
+  @override
+  String get qualityFailedRate => '연결 실패율';
 
   @override
   String get qualityAbnormal => '비정상 종료';
@@ -5526,152 +5602,184 @@ class AppLocalizationsKo extends AppLocalizations {
   String get qualityTimeouts => '시간 초과';
 
   @override
-  String get qualityAttempts => '실패 / 시도';
+  String get qualityCount => '회';
 
   @override
-  String get qualityProxy => '프록시';
+  String get qualityAttempts => '다이얼 실패 / 다이얼 시도';
 
   @override
-  String get qualityDirect => '관리 직결';
+  String get qualityOutcomes => '연결 실패 / 전체 연결';
 
   @override
-  String get qualityNodes => '노드 기록';
+  String get qualityTraffic => '재전송 바이트 / 송신 바이트';
 
   @override
-  String get qualityMultiple => '여러 회선';
+  String get qualityClear => '일상 기록 지우기';
 
   @override
-  String get qualityEvents => '이벤트';
+  String get qualityClearHint => '모든 노드의 로컬 통계를 지웁니다. 능동 테스트 기록은 유지됩니다.';
 
   @override
-  String get qualityNetwork => '네트워크 구간 변경';
+  String get qualityCleared => '일상 기록을 지웠습니다';
 
   @override
-  String get qualitySwitched => '노드 변경';
+  String get qualityCoverage => '기록이 있는 시간(분)';
 
   @override
-  String get qualityGap => '누락된 관측';
+  String get qualitySpans => '기록이 있는 구간';
 
   @override
-  String get qualityStart => '수동 측정 시작';
+  String get qualityInterval => '차트 간격';
 
   @override
-  String get qualityEnd => '수동 측정 종료';
-
-  @override
-  String get qualityFocus => '앱 또는 사이트 관찰';
-
-  @override
-  String get qualityFocusHint =>
-      '프로세스 이름 또는 패키지와 도메인은 선택 사항입니다. 확인 가능한 일치 항목만 표시합니다.';
-
-  @override
-  String get qualityBadDomain => '프로토콜이나 경로 없이 도메인을 입력하세요.';
-
-  @override
-  String get qualityClear => '회선 기록 지우기';
-
-  @override
-  String get qualityClearHint => '이 기기의 표본과 이벤트를 지울까요? 설정은 유지됩니다.';
-
-  @override
-  String get qualityDiagnosis => '진단';
-
-  @override
-  String get qualityStability => '안정 시간 비율';
-
-  @override
-  String get qualityCoverage => '유효 측정 시간(분)';
-
-  @override
-  String get qualityPeak => '문제 발생 저녁 · 19–22시';
-
-  @override
-  String get qualityRecurrent => '반복되는 저녁 성능 저하';
-
-  @override
-  String get qualityNotice => '2분 연속 품질 저하. 눌러서 확인하세요.';
-
-  @override
-  String get qualityLocal => '직결과 프록시가 동시에 저하되었습니다. 로컬 네트워크를 확인하세요.';
-
-  @override
-  String get qualityShared => '여러 문제 노드가 TCP 입구를 공유합니다.';
-
-  @override
-  String get qualityUnknown => '지속적인 문제. 원인 미확인.';
-
-  @override
-  String get qualityNormal => '지속적인 문제 없음';
+  String get qualityP95 => '구간별 지연 P95';
 
   @override
   String get qualityInsufficient => '표본 부족';
 
   @override
-  String get qualityMute => '1시간 알림 끄기';
-
-  @override
-  String get qualityResume => '알림 다시 켜기';
-
-  @override
-  String get qualityDefinition =>
-      '지연은 구간별 평균 RTT의 중앙값, 지터는 P90과 중앙값의 차이입니다. 재전송은 TCP 상대까지의 송신에만 해당합니다.';
-
-  @override
-  String get qualityRule =>
-      '활성 시간만 집계합니다. 2분 연속 문제 발생 시 알리며 망 변경 및 수동 측정 중에는 제외합니다.';
-
-  @override
-  String get qualityLastTest => '최근 수동 측정';
-
-  @override
-  String get speedHigher => '길수록 좋음';
-
-  @override
-  String get speedLower => '짧을수록 좋음';
-
-  @override
-  String get speedDirectWarning => 'DIRECT가 선택되었습니다. 사이트에 직접 연결 IP 주소가 표시됩니다.';
-
-  @override
-  String get speedEntryFamily => 'TCP 진입 주소 체계';
+  String get speedEntryFamily => 'TCP 상대 IP 버전';
 
   @override
   String get speedPartial => '일부 완료';
 
   @override
-  String get qualityCompare => '일치한 연결과 미표시 연결';
+  String get qualityCompare => '노드 비교';
 
   @override
-  String get qualityMatched => '일치한 연결 실패';
+  String get qualityNoTracking => '일상 기록이 꺼져 있습니다';
 
   @override
-  String get qualityUnmarked => '미표시 연결 실패';
+  String get qualityStopped => '코어가 실행 중이 아닙니다';
 
   @override
-  String get qualityCompareHint =>
-      '같은 노드, 네트워크 및 분의 샘플을 비교합니다. 미표시 연결에는 확인되지 않은 앱과 사이트도 포함될 수 있습니다.';
+  String get qualityHistoryOnly => '기존 기록만 표시합니다.';
 
   @override
-  String get qualityConcentrated => '일치한 연결에 실패가 집중됩니다. 해당 앱이나 사이트를 따로 확인하세요.';
+  String get qualityDaily => '일상 기록';
 
   @override
-  String get qualityNoConcentration => '뚜렷한 실패 집중이 없습니다';
+  String get qualityActive => '능동 테스트';
 
   @override
-  String get qualityLimits =>
-      '분당 연결 실패 2회 이상 및 25% 이상, 비정상 종료 2회 이상, 32 KiB 이상 전송 시 재전송 3% 이상 또는 RTT가 기준의 2배 이상이며 50 ms 이상 증가한 경우입니다.';
+  String get qualityBatch => '일괄 테스트';
 
   @override
-  String get qualityIncidents => '지속된 이상 기록';
+  String get qualityPicker => '노드 보기';
 
   @override
-  String get qualityNoTracking => '기록이 꺼져 있습니다. 눌러서 설정하세요.';
+  String get qualitySearch => '노드 또는 프로토콜 검색';
+
+  @override
+  String get qualityNoMatch => '일치하는 노드가 없습니다';
+
+  @override
+  String get qualityNoNodes => '프록시 노드가 없습니다';
+
+  @override
+  String get qualityNoNodesTip => '프록시 노드가 포함된 프로필을 선택한 후 다시 확인하세요.';
+
+  @override
+  String get qualityGlossary => '지표 설명';
+
+  @override
+  String get qualitySettings => '기록 설정';
+
+  @override
+  String get qualityScope => '기록 범위';
+
+  @override
+  String get qualityScopeHint =>
+      '노드 이름, 연결 수, 바이트 수와 소요 시간을 기록합니다. 통신 내용은 기록하지 않습니다.';
+
+  @override
+  String get qualityDetails => '상세 데이터';
+
+  @override
+  String get qualityConnections => '연결 상세 정보';
+
+  @override
+  String get qualityDistribution => '지연 분포';
+
+  @override
+  String get qualityMedian => '중앙값';
+
+  @override
+  String get qualityMaxMean => '구간 평균 중 최댓값';
+
+  @override
+  String get qualityFewPeriods => '유효한 구간이 5개 미만이라 변동을 계산할 수 없습니다';
+
+  @override
+  String get qualityBefore => '이전 구간';
+
+  @override
+  String get qualityAfter => '다음 구간';
+
+  @override
+  String get qualityCollapse => '측정값 접기';
+
+  @override
+  String get qualityStartTime => '시작 시간';
+
+  @override
+  String get qualityNoOutcomes => '연결 기록이 없습니다';
+
+  @override
+  String get qualityShortOutcomes => '실패 / 연결';
+
+  @override
+  String get qualityShortAttempts => '실패 / 다이얼';
+
+  @override
+  String get qualityRecordInfo =>
+      '이 노드를 통과하는 실제 연결을 집계하여 기기에 최대 7일간 보관합니다. 별도의 테스트 요청을 보내지 않습니다. 직접 연결과 능동 테스트는 집계에서 제외합니다.';
+
+  @override
+  String get qualityDefinition =>
+      '이 기기와 TCP 연결 상대 간의 왕복 시간입니다. 중계 서버의 진입점에서 TCP 연결이 종료되면 해당 진입점까지만 지연을 측정합니다. 차트의 각 점은 구간별 평균이며 위의 숫자는 이 평균값들의 중앙값입니다.';
+
+  @override
+  String get qualitySpreadInfo =>
+      '구간별 평균 지연을 기준으로 P90 − P50을 계산합니다. 변동을 계산하려면 유효한 구간이 5개 이상, P95를 표시하려면 20개 이상 필요합니다.';
+
+  @override
+  String get qualityResentInfo =>
+      '재전송량은 이 기기가 다시 보낸 바이트 수입니다. 재전송률은 같은 유효 표본의 재전송 바이트 수를 송신 바이트 수로 나눈 값이며, 다운로드 패킷 손실률을 나타내지 않습니다. 보정되지 않은 플랫폼에서는 원시 집계값만 표시합니다.';
+
+  @override
+  String get qualityFailedInfo =>
+      '연결 성공 여부가 확정된 경우만 집계합니다. 다이얼은 시도할 때마다 따로 집계합니다. 프록시 연결이 성공해도 이후 요청이 완료된다는 보장은 없습니다.';
+
+  @override
+  String get qualityClose => '시간 초과와 비정상 연결 종료';
+
+  @override
+  String get qualityCloseInfo =>
+      '시간 초과는 연결을 설정하거나 데이터를 전달하는 중에 발생할 수 있으며, 연결 실패나 비정상 연결 종료에 이미 포함되었을 수 있습니다. 세 항목은 합산할 수 없습니다.';
+
+  @override
+  String get qualityTestInfo =>
+      '선택한 노드를 통해 속도 테스트 사이트에 접속합니다. 요청 시간에는 연결 설정, TLS 핸드셰이크, 작은 응답 수신이 포함됩니다. 완료된 요청의 소요 시간 중앙값을 표시합니다. 요청이 3개 이상 완료되면 P90 − P50을 변동으로 표시합니다.';
+
+  @override
+  String get qualityTransfer => '업로드와 다운로드';
+
+  @override
+  String get qualityTransferInfo =>
+      '방향별로 최대 3회 측정한 속도의 중앙값을 사용합니다. 테스트 페이로드에는 핸드셰이크와 요청 헤더가 포함되지 않습니다.';
+
+  @override
+  String get qualityIntervalInfo =>
+      '표시된 시간은 기록이 속한 구간을 나타내며 실제 발생 시각보다 늦을 수 있습니다.';
+
+  @override
+  String get qualityGap => '표본과 결측값';
+
+  @override
+  String get qualityGapInfo =>
+      '0은 실제로 기록된 값이 0임을 뜻합니다. —는 측정이나 보정이 되지 않았거나, 표본이 없거나, 프로토콜이 해당 지표를 제공하지 않음을 뜻합니다. 차트에서 데이터가 없는 구간은 비워 두며 양쪽을 선으로 잇지 않습니다.';
 
   @override
   String get speedTargets => '테스트 대상 수';
-
-  @override
-  String get speedRateNote =>
-      '속도는 최대 3회 측정한 값의 중앙값입니다. 업로드 또는 다운로드의 총 전송 시간이 1초 미만이면 짧은 표본으로 표시됩니다.';
 }

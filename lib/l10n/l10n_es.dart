@@ -5492,7 +5492,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mitmTrustNotGenerated => 'No generado';
 
   @override
-  String get speedTestTitle => 'Prueba de velocidad avanzada';
+  String get speedTestTitle => 'Prueba activa';
 
   @override
   String get speedNodes => 'Nodos de prueba';
@@ -5507,28 +5507,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get speedDeep => 'Prueba completa';
 
   @override
-  String get speedQuickHint =>
-      'Cinco solicitudes pequeñas por destino. Las cabeceras y conexiones consumen datos.';
+  String get speedQuickHint => 'Hasta 5 solicitudes pequeñas por destino.';
 
   @override
   String get speedDeepHint =>
-      'Un destino cada vez. La subida y la bajada comparten el límite, sin contar protocolo ni retransmisiones.';
+      'Mide la duración de las solicitudes y las velocidades de subida y descarga.';
 
   @override
   String get speedEndpoint => 'Sitio de prueba';
 
   @override
-  String get speedService => 'Servicio opcional';
-
-  @override
-  String get speedParallel => 'Pruebas simultáneas';
-
-  @override
-  String get speedFamily => 'Versión IP de destino';
-
-  @override
-  String get speedFamilyHint =>
-      'Se aplica al destino. En modo automático se puede desconocer la versión IP.';
+  String get speedFamily => 'Versión IP del servidor de prueba';
 
   @override
   String get speedInvalidUrl =>
@@ -5537,10 +5526,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get speedEndpointHint =>
       'Usa un servidor autorizado que admita GET /__down y POST /__up.';
-
-  @override
-  String get speedServiceHint =>
-      'Una solicitud HEAD adicional por destino. Déjalo vacío para omitirla.';
 
   @override
   String get speedBudget => 'Límite de datos';
@@ -5561,7 +5546,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get speedConfirmHint =>
-      'Continúa solo si el servidor permite las pruebas. Los datos de prueba pasarán por los nodos seleccionados.';
+      'Los datos pasan por los nodos elegidos. El establecimiento de conexión, las cabeceras y las retransmisiones consumen datos adicionales.';
 
   @override
   String get speedRunning => 'Probando…';
@@ -5580,7 +5565,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get speedChanged =>
-      'La red o configuración ha cambiado. Vuelve a probar para comparar las rutas actuales.';
+      'La configuración del proxy o la red ha cambiado. Estos resultados ya no son válidos.';
 
   @override
   String get speedStopped =>
@@ -5606,10 +5591,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get speedRetransmit => 'Reenvío';
 
   @override
-  String get speedReach => 'Acceso';
-
-  @override
-  String get speedTarget => 'Servicio';
+  String get speedReach => 'Hechas';
 
   @override
   String get speedComparison => 'Comparativa';
@@ -5624,18 +5606,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get speedShort => 'Muestra breve';
 
   @override
-  String get speedShortHint =>
-      'Las transferencias breves dan tasas aproximadas. Aumenta la muestra para verificar.';
+  String speedShortHint(Object direction) {
+    return '$direction en menos de 1 segundo. La velocidad es aproximada.';
+  }
 
   @override
-  String get speedSmallRequest => 'Solicitudes pequeñas';
+  String get speedSmallRequest =>
+      'Solicitudes pequeñas completadas / intentadas';
 
   @override
-  String get speedDefinition =>
-      'La latencia es la mediana del tiempo de solicitud. El jitter es P90 menos la mediana. La retransmisión mide los bytes TCP reenviados al primer par.';
-
-  @override
-  String get speedUnknownFamily => 'IP sin verificar';
+  String get speedUnknownFamily => 'Versión IP desconocida';
 
   @override
   String get speedUncalibrated => 'Sin calibrar en esta plataforma';
@@ -5650,15 +5630,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get speedUnreadable => 'La prueba no devolvió datos válidos.';
 
   @override
-  String get speedRouteFailure => 'Ruta o versión IP no disponible.';
+  String get speedRouteFailure => 'No se pudo establecer la ruta de prueba';
 
   @override
-  String get speedBadResponse =>
-      'El servidor rechazó o no completó la solicitud.';
-
-  @override
-  String get speedServiceNote =>
-      'La respuesta HTTP solo confirma la conectividad y no garantiza el acceso.';
+  String get speedBadResponse => 'Error en la solicitud HTTP';
 
   @override
   String get speedConfirmed => 'Aceptar y probar';
@@ -5667,41 +5642,109 @@ class AppLocalizationsEs extends AppLocalizations {
   String get speedChoose => 'Elegir nodos';
 
   @override
-  String get speedSortHint =>
-      'Toca una columna para ordenar o invertir el orden.';
-
-  @override
-  String get speedCandidateHint =>
-      'Se han seleccionado los nodos disponibles de menor latencia dentro del límite. Revisa la selección.';
+  String get speedCandidateHint => 'Elige los nodos para la prueba detallada';
 
   @override
   String get speedProgress => 'Progreso';
 
   @override
-  String get speedLowLatency => 'Menor latencia';
+  String get speedToggleLayout => 'Vista de resultados';
 
   @override
-  String get speedToggleLayout => 'Vista de resultados';
+  String get speedLatency => 'Tiempo';
+
+  @override
+  String get speedCountUnit => 'solicitudes';
+
+  @override
+  String get speedNoRecords => 'Todavía no hay resultados';
+
+  @override
+  String get speedDetails => 'Detalles de la prueba';
+
+  @override
+  String get speedRoundComparison => 'Comparar esta ronda';
+
+  @override
+  String get speedHistory => 'Pruebas anteriores';
+
+  @override
+  String get speedRequestTime => 'Tiempo de solicitud';
+
+  @override
+  String get speedVariation => 'Variación del tiempo';
+
+  @override
+  String get speedRequests => 'Hechas / intentadas';
+
+  @override
+  String get speedTcpSent => 'Datos TCP enviados';
+
+  @override
+  String get speedTcpResent => 'Datos TCP retransmitidos';
+
+  @override
+  String get speedUploadTime => 'Volumen y tiempo de subida';
+
+  @override
+  String get speedDownloadTime => 'Volumen y tiempo de descarga';
+
+  @override
+  String get speedTime => 'Fecha de la prueba';
+
+  @override
+  String get speedRound => 'Toda la ronda';
+
+  @override
+  String get speedTested => 'Probados';
+
+  @override
+  String get speedClearRecords => '¿Borrar los resultados de las pruebas?';
+
+  @override
+  String get speedClearRecordsHint =>
+      'Se eliminarán los resultados de todos los nodos y se conservarán los registros pasivos.';
+
+  @override
+  String get speedDnsFailure => 'Error de resolución DNS';
+
+  @override
+  String get speedConnectionFailure => 'Error de conexión';
+
+  @override
+  String get speedTlsFailure => 'Error de negociación TLS';
+
+  @override
+  String get speedIncomplete => 'Prueba incompleta';
 
   @override
   String get speedStopOnExit => 'Al salir de esta página se detiene la prueba.';
 
   @override
-  String get qualityTitle => 'Calidad de línea';
+  String get qualityTitle => 'Calidad del nodo';
 
   @override
-  String get qualityRecord => 'Registrar calidad';
+  String get qualityRecord => 'Registrar la calidad de los nodos';
 
   @override
   String get qualityPrivacy =>
-      'Solo en el dispositivo durante 7 días. Observa conexiones existentes sin tráfico de prueba.';
+      'Los registros se conservan en este dispositivo hasta 7 días. Desactivar el registro no borra los datos existentes.';
 
   @override
-  String get qualityEmpty => 'Sin muestras de uso diario';
+  String get qualityEmpty => 'Sin registros en este periodo';
+
+  @override
+  String get qualityEmptyTip =>
+      'Prueba con otro periodo o consulta los resultados de las pruebas activas.';
 
   @override
   String get qualityError =>
-      'No se pudo registrar o guardar. Inténtalo de nuevo.';
+      'No se pudieron recopilar o guardar los datos. Vuelve a intentarlo.';
+
+  @override
+  String qualityMinutes(int count) {
+    return '$count min';
+  }
 
   @override
   String get qualityFive => '5 min';
@@ -5716,189 +5759,252 @@ class AppLocalizationsEs extends AppLocalizations {
   String get qualityWeek => '7 días';
 
   @override
-  String get qualityTrend => 'Historial de línea';
+  String qualityTrend(String metric) {
+    return '$metric en el tiempo';
+  }
 
   @override
   String get qualityRTT => 'Latencia TCP';
 
   @override
-  String get qualityResent => 'Reenvío en subida';
+  String get qualitySpread => 'Variación de latencia';
 
   @override
-  String get qualityMissing => 'Sin muestra válida';
+  String get qualityResent => 'Retransmisión en subida';
 
   @override
-  String get qualityNonTcp => 'TCP no aplicable';
+  String get qualityRatio => 'Tasa de retransmisión';
 
   @override
-  String get qualityRaw => 'Sin calibrar, solo bytes';
+  String get qualityBytes => 'Retransmitidos';
 
   @override
-  String get qualityIdle => 'Sin envíos';
+  String get qualityShortRatio => 'Tasa de retrans.';
 
   @override
-  String get qualitySamples => 'Muestras RTT';
+  String get qualityShortBytes => 'Retransm.';
+
+  @override
+  String get qualitySent => 'Enviados';
+
+  @override
+  String get qualityMissing => 'Sin muestras';
+
+  @override
+  String get qualityNonTcp => 'Este protocolo no ofrece datos TCP';
+
+  @override
+  String get qualityUnpaired =>
+      'No se pueden emparejar los contadores de envío y retransmisión. Solo se muestran los bytes retransmitidos.';
+
+  @override
+  String get qualityRaw =>
+      'Sin calibrar. Solo se muestran los bytes retransmitidos.';
+
+  @override
+  String get qualityShared =>
+      'Total de bytes retransmitidos en la conexión compartida';
+
+  @override
+  String get qualityIdle => 'Sin muestras de envío válidas en este periodo';
+
+  @override
+  String get qualitySamples => 'Muestras de latencia';
 
   @override
   String get qualityFailed => 'Conexiones fallidas';
 
   @override
-  String get qualityAbnormal => 'Cierres inesperados';
+  String get qualityFailedRate => 'Tasa de fallos de conexión';
+
+  @override
+  String get qualityAbnormal => 'Cierres abruptos';
 
   @override
   String get qualityTimeouts => 'Tiempos agotados';
 
   @override
-  String get qualityAttempts => 'Fallos / intentos';
+  String get qualityCount => '×';
 
   @override
-  String get qualityProxy => 'Con proxy';
+  String get qualityAttempts => 'Fallos de marcación / intentos';
 
   @override
-  String get qualityDirect => 'Directa gestionada';
+  String get qualityOutcomes => 'Conexiones fallidas / total';
 
   @override
-  String get qualityNodes => 'Historial por nodo';
+  String get qualityTraffic => 'Bytes retransmitidos / bytes enviados';
 
   @override
-  String get qualityMultiple => 'Varias líneas';
-
-  @override
-  String get qualityEvents => 'Eventos';
-
-  @override
-  String get qualityNetwork => 'Nuevo período de red';
-
-  @override
-  String get qualitySwitched => 'Cambio de nodo';
-
-  @override
-  String get qualityGap => 'Observaciones perdidas';
-
-  @override
-  String get qualityStart => 'Inicio de prueba manual';
-
-  @override
-  String get qualityEnd => 'Fin de prueba manual';
-
-  @override
-  String get qualityFocus => 'Seguir app o sitio';
-
-  @override
-  String get qualityFocusHint =>
-      'Proceso o paquete y dominio opcionales. Solo se marcan coincidencias conocidas.';
-
-  @override
-  String get qualityBadDomain => 'Introduce un dominio sin protocolo ni ruta.';
-
-  @override
-  String get qualityClear => 'Borrar historial de línea';
+  String get qualityClear => 'Borrar registros diarios';
 
   @override
   String get qualityClearHint =>
-      '¿Eliminar las muestras y eventos locales? Los ajustes se conservarán.';
+      'Se borrarán las estadísticas locales de todos los nodos y se conservarán los registros de las pruebas activas.';
 
   @override
-  String get qualityDiagnosis => 'Diagnóstico';
+  String get qualityCleared => 'Registros diarios borrados';
 
   @override
-  String get qualityStability => 'Minutos estables';
+  String get qualityCoverage => 'Minutos con datos';
 
   @override
-  String get qualityCoverage => 'Minutos medidos';
+  String get qualitySpans => 'Intervalos con datos';
 
   @override
-  String get qualityPeak => 'Noches con fallos · 19–22 h';
+  String get qualityInterval => 'Intervalo del gráfico';
 
   @override
-  String get qualityRecurrent => 'Deterioro nocturno repetido';
+  String get qualityP95 => 'P95 de latencia por intervalo';
 
   @override
-  String get qualityNotice => 'Dos minutos con problemas. Toca para revisar.';
+  String get qualityInsufficient => 'Muestras insuficientes';
 
   @override
-  String get qualityLocal =>
-      'Problemas simultáneos con y sin proxy. Revisa la red local.';
-
-  @override
-  String get qualityShared => 'Varios nodos afectados comparten entrada TCP.';
-
-  @override
-  String get qualityUnknown => 'Problema persistente. Causa sin confirmar.';
-
-  @override
-  String get qualityNormal => 'Sin problemas persistentes';
-
-  @override
-  String get qualityInsufficient => 'Faltan muestras';
-
-  @override
-  String get qualityMute => 'Silenciar 1 h';
-
-  @override
-  String get qualityResume => 'Reactivar alertas';
-
-  @override
-  String get qualityDefinition =>
-      'Latencia mediana de RTT medios por intervalo. Variación igual a P90 menos mediana. Solo se mide reenvío al par TCP.';
-
-  @override
-  String get qualityRule =>
-      'Solo minutos activos. Alerta tras dos minutos malos seguidos. Se excluyen pruebas y cambios de red.';
-
-  @override
-  String get qualityLastTest => 'Última prueba manual';
-
-  @override
-  String get speedHigher => 'Cuanto más largo, mejor';
-
-  @override
-  String get speedLower => 'Cuanto más corto, mejor';
-
-  @override
-  String get speedDirectWarning =>
-      'DIRECT seleccionado. Los sitios verán tu IP directa.';
-
-  @override
-  String get speedEntryFamily => 'Familia de direcciones de entrada TCP';
+  String get speedEntryFamily => 'Versión IP del par TCP';
 
   @override
   String get speedPartial => 'Resultados parciales';
 
   @override
-  String get qualityCompare => 'Conexiones coincidentes y sin marcar';
+  String get qualityCompare => 'Comparar nodos';
 
   @override
-  String get qualityMatched => 'Fallos coincidentes';
+  String get qualityNoTracking => 'Registro diario desactivado';
 
   @override
-  String get qualityUnmarked => 'Fallos sin marcar';
+  String get qualityStopped => 'El núcleo está detenido';
 
   @override
-  String get qualityCompareHint =>
-      'Mismo nodo, red y minuto. Las conexiones sin marcar pueden incluir aplicaciones o sitios desconocidos.';
+  String get qualityHistoryOnly => 'Solo se muestran los registros existentes.';
 
   @override
-  String get qualityConcentrated =>
-      'Hay más fallos en las coincidencias. Comprueba la aplicación o el sitio por separado.';
+  String get qualityDaily => 'Registros diarios';
 
   @override
-  String get qualityNoConcentration => 'Sin concentración clara de fallos';
+  String get qualityActive => 'Pruebas activas';
 
   @override
-  String get qualityLimits =>
-      'Por minuto, al menos 2 fallos y un 25 % de conexiones fallidas, 2 cierres anómalos, un 3 % de retransmisión en 32 KiB o más, o el doble de RTT con un aumento mínimo de 50 ms.';
+  String get qualityBatch => 'Prueba por lotes';
 
   @override
-  String get qualityIncidents => 'Problemas persistentes';
+  String get qualityPicker => 'Ver nodo';
 
   @override
-  String get qualityNoTracking => 'Registro desactivado. Toca para configurar.';
+  String get qualitySearch => 'Buscar por nodo o protocolo';
+
+  @override
+  String get qualityNoMatch => 'Ningún nodo coincide';
+
+  @override
+  String get qualityNoNodes => 'No hay nodos proxy';
+
+  @override
+  String get qualityNoNodesTip =>
+      'Selecciona un perfil con nodos proxy para ver sus datos.';
+
+  @override
+  String get qualityGlossary => 'Definición de métricas';
+
+  @override
+  String get qualitySettings => 'Ajustes de registro';
+
+  @override
+  String get qualityScope => 'Datos registrados';
+
+  @override
+  String get qualityScopeHint =>
+      'Se registran nombres de nodos, número de conexiones, bytes y tiempos. No se guarda el contenido al que accedes.';
+
+  @override
+  String get qualityDetails => 'Detalles';
+
+  @override
+  String get qualityConnections => 'Detalles de las conexiones';
+
+  @override
+  String get qualityDistribution => 'Distribución de latencia';
+
+  @override
+  String get qualityMedian => 'Mediana';
+
+  @override
+  String get qualityMaxMean => 'Media máxima';
+
+  @override
+  String get qualityFewPeriods =>
+      'Se necesitan al menos 5 intervalos válidos para calcular la variación';
+
+  @override
+  String get qualityBefore => 'Intervalo anterior';
+
+  @override
+  String get qualityAfter => 'Intervalo siguiente';
+
+  @override
+  String get qualityCollapse => 'Ocultar mediciones';
+
+  @override
+  String get qualityStartTime => 'Hora de inicio';
+
+  @override
+  String get qualityNoOutcomes => 'Sin registros de conexión';
+
+  @override
+  String get qualityShortOutcomes => 'Fallos / conex.';
+
+  @override
+  String get qualityShortAttempts => 'Fallos / intentos';
+
+  @override
+  String get qualityRecordInfo =>
+      'Usa las conexiones que pasan por este nodo. Los registros se guardan en este dispositivo hasta 7 días. No se envían solicitudes adicionales. Se excluyen las conexiones directas y las pruebas activas.';
+
+  @override
+  String get qualityDefinition =>
+      'Es el tiempo de ida y vuelta entre este dispositivo y el otro extremo de la conexión TCP. Si la conexión TCP termina en la entrada del servidor de retransmisión, la latencia solo se mide hasta allí. Cada punto del gráfico muestra la media de un intervalo. La cifra superior es la mediana de esas medias.';
+
+  @override
+  String get qualitySpreadInfo =>
+      'La variación se calcula como P90 − P50 de las latencias medias de cada intervalo. Se necesitan al menos 5 intervalos válidos para calcular la variación y 20 para mostrar el P95.';
+
+  @override
+  String get qualityResentInfo =>
+      'Los bytes retransmitidos son los que este dispositivo ha vuelto a enviar. La tasa de retransmisión se calcula dividiendo los bytes retransmitidos entre los enviados en las mismas muestras válidas. No indica la pérdida de paquetes en la descarga. En plataformas sin calibrar solo se muestran los recuentos brutos.';
+
+  @override
+  String get qualityFailedInfo =>
+      'Solo se cuentan las conexiones con un resultado definitivo. Cada intento de marcación se cuenta por separado. Establecer la conexión con el proxy no garantiza que la solicitud posterior se complete.';
+
+  @override
+  String get qualityClose => 'Tiempos agotados y cierres abruptos';
+
+  @override
+  String get qualityCloseInfo =>
+      'El tiempo de espera puede agotarse al establecer la conexión o al reenviar datos. El mismo caso puede haberse contado ya como conexión fallida o cierre abrupto. No se deben sumar las tres cifras.';
+
+  @override
+  String get qualityTestInfo =>
+      'Se accede al sitio de prueba de velocidad a través del nodo seleccionado. El tiempo de solicitud incluye la conexión, la negociación TLS y la recepción de una respuesta pequeña. Se muestra la mediana de los tiempos de las solicitudes completadas. La variación, P90 − P50, se muestra a partir de 3 solicitudes completadas.';
+
+  @override
+  String get qualityTransfer => 'Subida y descarga';
+
+  @override
+  String get qualityTransferInfo =>
+      'Se calcula la mediana de las velocidades de hasta tres rondas por separado para cada sentido. La carga útil de la prueba excluye la negociación y las cabeceras de la solicitud.';
+
+  @override
+  String get qualityIntervalInfo =>
+      'La hora corresponde al intervalo asignado al registro y puede ser posterior al momento real del evento.';
+
+  @override
+  String get qualityGap => 'Muestras y valores ausentes';
+
+  @override
+  String get qualityGapInfo =>
+      '0 indica que se registró un valor de cero. Una raya (—) indica que falta la medición, la calibración o la muestra, o que el protocolo no ofrece esa métrica. El gráfico deja en blanco los intervalos sin datos y no traza líneas que los atraviesen.';
 
   @override
   String get speedTargets => 'Número de destinos';
-
-  @override
-  String get speedRateNote =>
-      'Las velocidades son medianas de hasta tres rondas. Si la transferencia total en cualquier dirección dura menos de un segundo, la muestra se marca como breve.';
 }

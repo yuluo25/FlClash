@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:fl_clash/database/quality.dart';
 import 'package:fl_clash/features/quality/history.dart';
-import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/quality.dart';
 import 'package:fl_clash/providers/quality_history.dart';
@@ -41,7 +40,7 @@ void main() {
   });
 
   Future<void> fill() async {
-    final options = const QualityOptions().change(now: now, enabled: true);
+    final options = const QualityOptions().change(enabled: true);
     await db.save(options);
     for (final ago in [1, 2, 3]) {
       await db.ingest(
@@ -61,13 +60,13 @@ void main() {
   }
 
   test(
-    'neither observing the page nor waiting for alerts creates a file when off',
+    'observing a never-enabled window does not create the database',
     () async {
-      expect(container.read(qualityNoticeProvider), isNull);
-      final data = await container.read(
-        qualityHistoryProvider(liveQuality).future,
-      );
-      expect(data.profiles, isEmpty);
+      for (final query in [liveQuality, hourlyQuality]) {
+        final data = await container.read(qualityHistoryProvider(query).future);
+        expect(data.profiles, isEmpty);
+        expect(data.query, query);
+      }
       expect(file.existsSync(), isFalse);
     },
   );
@@ -79,47 +78,72 @@ void main() {
       final history = qualityHistoryProvider(hourlyQuality);
       container.listen(history, (_, _) {});
       final snapshot = await container.read(history.future);
-      expect(snapshot.profiles.single.measured, 3);
-      expect(snapshot.issues.single.nodes.single.id, 'A');
+      expect(snapshot.profiles.single.stats.activeMinutes, 3);
+      expect(snapshot.summaryFor(node: 'A')?.delayBuckets, 3);
       expect(snapshot.proxy.failed, 9);
       expect(snapshot.proxy.latency, 20);
       await monitor.clear();
       final empty = await container.read(history.future);
       expect(empty.profiles, isEmpty);
-      expect(empty.issues, isEmpty);
+      expect(empty.trend, isEmpty);
+      expect(empty.summaryFor(node: 'A'), isNull);
+      expect(empty.proxy.latency, isNull);
     },
   );
 
   test(
-    'a recent issue alerts only in the foreground outside mute and test intervals',
+    'stopping recording keeps history available and never enables recording',
     () async {
       await fill();
-      container.listen(qualityNoticeProvider, (_, _) {});
-      Future<QualityIssue?> latest() async {
-        await container.read(qualityHistoryProvider(hourlyQuality).future);
-        return container.read(qualityNoticeProvider);
-      }
+      await monitor.change(enabled: false);
+      final data = await container.read(
+        qualityHistoryProvider(liveQuality).future,
+      );
+      expect(data.proxy.failed, 9);
+      expect(data.profiles.single.id, 'A');
+      expect(data.events.single.kind, QualityEventKind.disabled);
+      expect((await db.readOptions()).enabled, isFalse);
+    },
+  );
 
-      expect(await latest(), isNotNull);
-      container.read(appVisibleProvider.notifier).shown = false;
-      expect(container.read(qualityNoticeProvider), isNull);
-      container.read(appVisibleProvider.notifier).shown = true;
-      expect(await latest(), isNotNull);
-      await monitor.change(mutedUntil: now + 60 * qualityMinute);
-      expect(await latest(), isNull);
-      await monitor.change(mutedUntil: 0);
-      expect(await latest(), isNotNull);
-      await monitor.mark(QualityEventKind.testStart);
-      expect(await latest(), isNull);
-      await monitor.mark(QualityEventKind.testEnd);
-      expect(await latest(), isNull);
+  test(
+    'foreground and worker readers apply both node and scoped lookup filters',
+    () async {
+      await fill();
+      await db.ingest(
+        qualityBatch(
+          5,
+          now - 10000,
+          entries: [
+            {'node': 'A', 'lookup': 'old', 'label': 'Same', 'failed': 7},
+            {'node': 'B', 'lookup': 'current', 'label': 'Same', 'failed': 4},
+          ],
+        ),
+        now,
+      );
+      for (final window in QualityWindow.values) {
+        Future<QualityHistory> read(String? node, String lookup) =>
+            container.read(
+              qualityHistoryProvider((
+                window: window,
+                node: node,
+                lookup: lookup,
+              )).future,
+            );
+        final selected = await read(null, 'current');
+        expect(selected.profiles.single.id, 'B');
+        expect(selected.proxy.failed, 4);
+        expect(selected.trend.single.proxy.failed, 4);
+        expect((await read('A', 'current')).trend, isEmpty);
+        expect((await read('A', '')).profiles, isEmpty);
+      }
     },
   );
 
   test(
     'larger live windows cross the worker threshold without losing node identity',
     () async {
-      final options = const QualityOptions().change(now: now, enabled: true);
+      final options = const QualityOptions().change(enabled: true);
       await db.save(options);
       await db.ingest(
         qualityBatch(
@@ -127,7 +151,7 @@ void main() {
           now - 12000,
           entries: [
             for (var i = 0; i < 405; i++)
-              {'node': 'line$i', 'label': 'Location $i'},
+              {'node': 'line$i', 'lookup': 'key$i', 'label': 'Location $i'},
           ],
         ),
         now,
@@ -141,9 +165,20 @@ void main() {
         qualityHistoryProvider(liveQuality).future,
       );
       expect(live.profiles, hasLength(405));
-      expect(live.total.samples, 1620);
-      expect(live.total.jitter, isNull);
+      expect(live.proxy.samples, 1620);
+      expect(live.proxy.jitter, isNull);
       expect(live.trend.length, 1);
+      expect(live.profileFor(lookup: 'key404')?.id, 'line404');
+      expect(live.summaryFor(node: 'line401')?.samples, 4);
+      final selected = await container.read(
+        qualityHistoryProvider((
+          window: QualityWindow.live,
+          node: null,
+          lookup: 'key404',
+        )).future,
+      );
+      expect(selected.trend.single.proxy.samples, 4);
+      expect(selected.profiles.single.id, 'line404');
     },
   );
 }

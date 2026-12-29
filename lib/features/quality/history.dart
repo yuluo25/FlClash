@@ -2,8 +2,6 @@ import 'dart:math';
 
 import 'package:fl_clash/database/quality.dart';
 
-part 'diagnostics.dart';
-
 enum QualityWindow {
   live(5 * qualityMinute, qualityDetail),
   hour(60 * qualityMinute, qualityMinute),
@@ -15,10 +13,9 @@ enum QualityWindow {
   final int length;
   final int step;
 
-  int start(int now) {
-    final width = this == live ? qualityDetail : qualityMinute;
-    return now ~/ width * width - length + width;
-  }
+  int get width => this == live ? qualityDetail : qualityMinute;
+
+  int start(int now) => now ~/ width * width - length + width;
 
   int bin(int now, int at) {
     final first = start(now);
@@ -26,18 +23,9 @@ enum QualityWindow {
   }
 }
 
-enum QualityFocus { all, app, service }
-
-typedef QualityQuery = ({
-  QualityWindow window,
-  String? node,
-  String? lookup,
-  QualityFocus focus,
-});
+typedef QualityQuery = ({QualityWindow window, String? node, String? lookup});
 
 class LineStats {
-  LineStats({bool distribution = true}) : _delays = distribution ? [] : null;
-
   int attempts = 0;
   int attemptFailures = 0;
   int established = 0;
@@ -51,54 +39,45 @@ class LineStats {
   int pairedResent = 0;
   int peakUs = 0;
   int lastAt = 0;
+  int activeMinutes = 0;
+  int delayBuckets = 0;
   int _sum = 0;
-  List<double>? _delays;
-  int _bucketSamples = 0;
-  int _bucketSum = 0;
-  final _missing = <String>{};
-  double? _latency;
-  double? _jitter;
+  double? latency;
+  double? p90;
+  double? p95;
+  double? maxMean;
+  int _reason = _reasons.length;
 
   int get outcomes => established + failed;
-  double? get fraction => pairedSent == 0 ? null : pairedResent / pairedSent;
-  double? get mean => samples == 0 ? null : _sum / samples / 1000;
-  double? get latency => _latency;
-  double? get jitter => _jitter;
+  double? get fraction => pairedSent > 0 ? pairedResent / pairedSent : null;
+  double? get mean => samples > 0 ? _sum / samples / 1000 : null;
+  double? get jitter => p90 == null ? null : p90! - latency!;
+  String get missing => _reason < _reasons.length ? _reasons[_reason] : '';
 
-  String get missing {
-    for (final reason in const [
-      'uncalibrated',
-      'shared',
-      'limit',
-      'shortRead',
-      'unsupported',
-      'unavailable',
-      'reset',
-      'partial',
-      'inconsistent',
-      'nonTcp',
-      'idle',
-    ]) {
-      if (_missing.contains(reason)) return reason;
-    }
-    return '';
-  }
+  static const _reasons = [
+    'uncalibrated',
+    'shared',
+    'limit',
+    'shortRead',
+    'unsupported',
+    'unavailable',
+    'reset',
+    'rebased',
+    'partial',
+    'inconsistent',
+    'nonTcp',
+    'unobserved',
+    'idle',
+  ];
 
-  void _finish() {
-    final values = _delays;
-    _closeBucket();
-    _delays = null;
-    if (values == null || values.isEmpty) return;
+  void _distribution(List<double> values) {
+    delayBuckets = values.length;
+    if (values.isEmpty) return;
     values.sort();
-    _latency = _percentile(values, .5);
-    if (values.length >= 5) _jitter = _percentile(values, .9) - _latency!;
-  }
-
-  void _closeBucket() {
-    if (_bucketSamples == 0) return;
-    _delays?.add(_bucketSum / _bucketSamples / 1000);
-    _bucketSamples = 0;
-    _bucketSum = 0;
+    latency = _percentile(values, .5);
+    if (delayBuckets >= 5) p90 = _percentile(values, .9);
+    if (delayBuckets >= 20) p95 = _percentile(values, .95);
+    maxMean = values.last;
   }
 
   static double _percentile(List<double> values, double q) {
@@ -108,7 +87,7 @@ class LineStats {
     return lower + (upper - lower) * (position - position.floor());
   }
 
-  void _add(QualityPoint p) {
+  void _add(QualityPoint p, bool newMinute) {
     attempts += p.attempts;
     attemptFailures += p.attemptFailures;
     established += p.established;
@@ -117,203 +96,207 @@ class LineStats {
     abnormal += p.abnormal;
     _sum += p.rttSum;
     samples += p.samples;
-    if (_delays != null) {
-      if (p.at != lastAt) _closeBucket();
-      _bucketSamples += p.samples;
-      _bucketSum += p.rttSum;
-    }
     peakUs = max(peakUs, p.rttPeak);
     sent += p.sent;
     resent += p.resent;
     pairedSent += p.pairedSent;
     pairedResent += p.pairedResent;
-    if (p.missing.isNotEmpty) _missing.add(p.missing);
-    if (p.shared) _missing.add('shared');
+    if (newMinute || activeMinutes == 0) activeMinutes++;
+    if (p.missing.isNotEmpty) {
+      final reason = _reasons.indexOf(p.missing);
+      if (reason >= 0) _reason = min(reason, _reason);
+    }
+    if (p.shared) _reason = min(_reason, _reasons.indexOf('shared'));
     lastAt = max(lastAt, p.at);
   }
 }
 
 class LineProfile {
-  LineProfile(this.id, this.label, this.direct, this.lookup);
+  LineProfile._(this.id, this.label, this.lookup, this.stats);
 
   final String id;
   final String label;
-  final bool direct;
   final String lookup;
-  final stats = LineStats();
-  int measured = 0;
-  int consecutive = 0;
-  int degraded = 0;
-  final _evenings = <int>{};
-  final _badEvenings = <int>{};
-
-  int get evenings => _evenings.length;
-  int get badEvenings => _badEvenings.length;
-  double? get stability => measured < 5 ? null : 1 - degraded / measured;
+  final LineStats stats;
 }
 
 class TrendPoint {
-  TrendPoint(this.at, this.epoch);
+  TrendPoint(this.at);
 
   final int at;
-  final String epoch;
-  final proxy = LineStats(distribution: false);
-  final direct = LineStats(distribution: false);
+  final proxy = LineStats();
+}
+
+class _Series {
+  _Series({required bool trend}) : _points = trend ? {} : null;
+
+  final stats = LineStats();
+  final _minutes = <int>{};
+  final _delays = <int, (int, int)>{};
+  final Map<int, TrendPoint>? _points;
+  String label = '';
+
+  void add(QualityPoint row, int at) {
+    if (row.at >= stats.lastAt) label = row.label;
+    final newMinute = _minutes.add(row.at ~/ qualityMinute);
+    stats._add(row, newMinute);
+    if (_points case final points?) {
+      points.putIfAbsent(at, () => TrendPoint(at)).proxy._add(row, newMinute);
+    } else if (row.samples > 0) {
+      final (sum, count) = _delays[at] ?? (0, 0);
+      _delays[at] = (sum + row.rttSum, count + row.samples);
+    }
+  }
+
+  void finish() {
+    final points = _points;
+    stats._distribution(
+      points == null
+          ? [for (final (sum, count) in _delays.values) sum / count / 1000]
+          : [for (final point in points.values) ?point.proxy.mean],
+    );
+  }
+
+  List<TrendPoint> get trend {
+    final points = _points!.values.toList()
+      ..sort((a, b) => a.at.compareTo(b.at));
+    for (final point in points) {
+      final bucket = point.proxy;
+      if (bucket.mean case final mean?) bucket._distribution([mean]);
+    }
+    return points;
+  }
 }
 
 class QualityHistory {
-  QualityHistory._(this.query, this.now, this.events);
+  QualityHistory._(
+    this.query,
+    this.now,
+    this.events,
+    this.profiles,
+    this.proxy,
+    this.trend,
+  ) {
+    for (final profile in profiles) {
+      _byPair[(profile.id, profile.lookup)] = profile;
+      _index(_byNode, profile.id, profile);
+      if (profile.lookup.isNotEmpty) _index(_byLookup, profile.lookup, profile);
+    }
+  }
 
   final QualityQuery query;
   final int now;
   final List<QualityEvent> events;
-  final proxy = LineStats();
-  final direct = LineStats();
-  final total = LineStats();
-  final profiles = <LineProfile>[];
-  late final switchLabels = {
-    for (final p in profiles)
-      if (p.lookup.isNotEmpty) p.lookup: p.label,
-  };
-  final trend = <TrendPoint>[];
-  final issues = <QualityIssue>[];
-  final comparison = QualityComparison();
+  final List<LineProfile> profiles;
+  final LineStats proxy;
+  final List<TrendPoint> trend;
+  final _byPair = <(String, String), LineProfile>{};
+  final _byNode = <String, LineProfile?>{};
+  final _byLookup = <String, LineProfile?>{};
 
   int get start => query.window.start(now);
+
+  // A scoped name can outlive its endpoint. Tied timestamps cannot distinguish them.
+  void _index(
+    Map<String, LineProfile?> index,
+    String key,
+    LineProfile profile,
+  ) {
+    if (!index.containsKey(key)) {
+      index[key] = profile;
+    } else if (index[key]?.stats.lastAt == profile.stats.lastAt) {
+      index[key] = null;
+    }
+  }
+
+  LineProfile? profileFor({String? node, String? lookup}) {
+    if (node == '' || lookup == '') return null;
+    if (node == null) return _byLookup[lookup];
+    return lookup == null ? _byNode[node] : _byPair[(node, lookup)];
+  }
+
+  LineStats? summaryFor({String? node, String? lookup}) =>
+      profileFor(node: node, lookup: lookup)?.stats;
 
   static QualityHistory summarize(
     QualityQuery query,
     int now,
     Iterable<QualityPoint> rows,
-    List<QualityEvent> events, {
-    int since = 0,
-  }) {
-    final start = query.window.start(now);
-    final result = QualityHistory._(
-      query,
-      now,
-      events.where((e) => e.at >= start).toList(),
-    );
-    final nodes = <String, LineProfile>{};
-    final series = <(int, String), TrendPoint>{};
-    final excluded = _exclude(events, now);
-    final selected = query.node != null
-        ? {query.node!}
-        : query.lookup == null
-        ? null
-        : <String>{};
-    final minutes = result._consume(
-      rows,
-      nodes,
-      series,
-      excluded,
-      selected,
-      since,
-    );
-    result.issues.addAll(_diagnose(minutes, excluded, now, start, selected));
-    result.trend.addAll(series.values);
-    result.total._finish();
-    result.proxy._finish();
-    result.direct._finish();
-    result.profiles.addAll(
-      nodes.values.where((p) => selected == null || selected.contains(p.id)),
-    );
-    for (final p in result.profiles) {
-      p.stats._finish();
-    }
-    result.profiles.sort((a, b) {
-      final order = b.stats.lastAt.compareTo(a.stats.lastAt);
-      return order == 0 ? a.label.compareTo(b.label) : order;
-    });
-    return result;
-  }
-
-  Iterable<_Minute> _consume(
-    Iterable<QualityPoint> rows,
-    Map<String, LineProfile> nodes,
-    Map<(int, String), TrendPoint> series,
-    Set<int> excluded,
-    Set<String>? selected,
-    int since,
-  ) sync* {
-    final minutes = <_MinuteKey, _Minute>{};
-    final controls = <_MinuteKey, (int, int)>{};
-    final from = query.focus == QualityFocus.all ? start : max(start, since);
-    int? current;
-    Iterable<_Minute> finish() {
-      for (final entry in controls.entries) {
-        final matched = minutes[entry.key];
-        if (matched != null) comparison._compare(matched, entry.value);
-      }
-      return minutes.values;
-    }
-
-    for (final row in rows) {
-      if (row.at < from || row.at > now) continue;
-      final minute = _minute(row.at);
-      if (current != minute) {
-        yield* finish();
-        minutes.clear();
-        controls.clear();
-        current = minute;
-      }
-      if (row.lookup.isNotEmpty && row.lookup == query.lookup) {
-        selected?.add(row.node);
-      }
-      final visible = selected == null || selected.contains(row.node);
-      final key = (row.node, row.epoch, minute);
-      if (!_match(query.focus, row, since)) {
-        if (visible &&
-            minute >= start &&
-            minute < _minute(now) &&
-            !excluded.contains(minute)) {
-          final (failed, total) = controls[key] ?? (0, 0);
-          controls[key] = (
-            failed + row.failed,
-            total + row.established + row.failed,
-          );
-        }
+    List<QualityEvent> events,
+  ) {
+    final window = query.window;
+    final start = window.start(now);
+    final filtered = query.node != null || query.lookup != null;
+    final nodes = <(String, String), _Series>{};
+    final all = filtered ? null : _Series(trend: true);
+    for (final point in rows) {
+      if (point.width != window.width ||
+          point.at < start ||
+          point.at > now ||
+          query.node != null && point.node != query.node ||
+          query.lookup != null &&
+              (query.lookup == '' || point.lookup != query.lookup)) {
         continue;
       }
-      final node = nodes.putIfAbsent(
+      final row = point.observed;
+      if (row == null) continue;
+      final at = window.bin(now, row.at);
+      final series = nodes.putIfAbsent((
         row.node,
-        () => LineProfile(row.node, row.label, row.direct, row.lookup),
-      );
-      minutes.putIfAbsent(key, () => _Minute(node, row.epoch, minute)).add(row);
-      if (!visible) continue;
-      node.stats._add(row);
-      total._add(row);
-      (row.direct ? direct : proxy)._add(row);
-      final at = query.window.bin(now, row.at);
-      final value = series.putIfAbsent((
-        at,
-        row.epoch,
-      ), () => TrendPoint(at, row.epoch));
-      (row.direct ? value.direct : value.proxy)._add(row);
+        row.lookup,
+      ), () => _Series(trend: filtered));
+      series.add(row, at);
+      all?.add(row, at);
     }
-    yield* finish();
-  }
 
-  static bool _match(QualityFocus focus, QualityPoint row, int since) =>
-      switch (focus) {
-        QualityFocus.all => true,
-        QualityFocus.app => row.at >= since && row.app,
-        QualityFocus.service => row.at >= since && row.service,
-      };
+    final profiles = <LineProfile>[];
+    for (final entry in nodes.entries) {
+      final (id, lookup) = entry.key;
+      final series = entry.value..finish();
+      profiles.add(LineProfile._(id, series.label, lookup, series.stats));
+    }
+    profiles.sort((a, b) {
+      final order = b.stats.lastAt.compareTo(a.stats.lastAt);
+      if (order != 0) return order;
+      final label = a.label.compareTo(b.label);
+      return label == 0 ? a.id.compareTo(b.id) : label;
+    });
+
+    var series = all?..finish();
+    if (filtered && profiles.isNotEmpty) {
+      final latest = profiles.first;
+      if (profiles.length > 1 &&
+          profiles[1].stats.lastAt == latest.stats.lastAt) {
+        profiles.clear();
+      } else {
+        profiles.length = 1;
+        series = nodes[(latest.id, latest.lookup)];
+      }
+    }
+    return QualityHistory._(
+      query,
+      now,
+      events.where((e) => e.at >= start && e.at <= now).toList(),
+      profiles,
+      series?.stats ?? LineStats(),
+      series?.trend ?? const [],
+    );
+  }
 }
 
 Future<QualityHistory> readQualityHistory(
   QualityDatabase db,
   QualityQuery query,
   int now,
-  int since,
-) async {
+) => db.transaction(() async {
   final from = query.window.start(now);
   final rows = await db.historyPoints(
     from,
     now,
     fine: query.window == QualityWindow.live,
+    node: query.node,
+    lookup: query.lookup,
   );
-  final events = await db.events(from, now, includeOpenTest: true);
-  return QualityHistory.summarize(query, now, rows, events, since: since);
-}
+  final events = await db.events(from, now);
+  return QualityHistory.summarize(query, now, rows, events);
+});
