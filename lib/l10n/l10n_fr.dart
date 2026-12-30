@@ -5514,7 +5514,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get speedDeepHint =>
-      'Mesure la durée des requêtes et les débits montant et descendant.';
+      'Mesure les temps de réponse sur les connexions nouvelles ou réutilisées et pendant les transferts, ainsi que les débits d’envoi et de réception.';
 
   @override
   String get speedEndpoint => 'Site de test';
@@ -5594,7 +5594,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get speedRetransmit => 'Réémis';
 
   @override
-  String get speedReach => 'Faites';
+  String get speedReach => 'Requêtes';
 
   @override
   String get speedComparison => 'Comparaison';
@@ -5614,7 +5614,42 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get speedSmallRequest => 'Petites requêtes terminées / tentées';
+  String get speedSmallRequest =>
+      'Petites requêtes sur de nouvelles connexions';
+
+  @override
+  String get speedMedian => 'Durée médiane';
+
+  @override
+  String get speedSlowest => 'Requête la plus lente';
+
+  @override
+  String get speedReuse => 'Réutilisation de la connexion';
+
+  @override
+  String get speedIdle => 'Au repos';
+
+  @override
+  String get speedIdleJitter => 'Gigue au repos';
+
+  @override
+  String get speedDuringUpload => 'Pendant l’envoi';
+
+  @override
+  String get speedDuringDownload => 'Pendant la réception';
+
+  @override
+  String get speedUploads => 'Envois réussis / tentés';
+
+  @override
+  String get speedDownloads => 'Réceptions réussies / tentées';
+
+  @override
+  String get speedCoverage => 'Couverture des compteurs TCP';
+
+  @override
+  String get speedPartialCoverage =>
+      'Compteurs incomplets. Seuls les octets des connexions dotées de compteurs valides sont affichés.';
 
   @override
   String get speedUnknownFamily => 'Version IP inconnue';
@@ -5657,7 +5692,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get speedLatency => 'Durée';
 
   @override
-  String get speedCountUnit => 'requêtes';
+  String get speedCountUnit => 'fois';
 
   @override
   String get speedNoRecords => 'Aucun résultat pour le moment';
@@ -5699,7 +5734,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get speedRound => 'Test complet';
 
   @override
-  String get speedTested => 'Testés';
+  String get speedTested => 'Cibles testées';
 
   @override
   String get speedClearRecords => 'Effacer les résultats des tests ?';
@@ -5989,14 +6024,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get qualityTestInfo =>
-      'Le test accède au site de mesure du débit via le nœud sélectionné. La durée d’une requête comprend l’établissement de la connexion, la négociation TLS et la réception d’une petite réponse. Le résultat est la médiane des durées des requêtes terminées. La gigue, P90 − P50, s’affiche à partir de 3 requêtes terminées.';
+      'Le test rapide fait jusqu’à 5 requêtes et le test approfondi jusqu’à 10. La durée inclut la connexion, la négociation TLS et la réception d’une petite réponse. La médiane porte sur les réussites. P90 − P50 nécessite au moins 3 réussites. La colonne des requêtes indique les réussites sur les tentatives réelles.';
+
+  @override
+  String get qualityReuseInfo =>
+      'De petites requêtes passent par une connexion déjà établie. La durée médiane et le nombre de réussites sont affichés au repos, pendant l’envoi et pendant la réception. La gigue au repos est la moyenne des écarts absolus entre durées consécutives. Des mesures peuvent manquer si la connexion ne peut pas être réutilisée ou si le transfert est trop court.';
 
   @override
   String get qualityTransfer => 'Envoi et réception';
 
   @override
   String get qualityTransferInfo =>
-      'Le débit médian est calculé séparément dans chaque sens sur trois essais au maximum. La charge utile du test exclut la négociation et les en-têtes de requête.';
+      'Les transferts démarrent après une petite requête réussie. Chaque sens fait l’objet de 3 essais au maximum. Le débit médian est calculé par sens sur les transferts achevés. La charge utile inclut les octets transférés avant une interruption et exclut les en-têtes et la négociation.';
+
+  @override
+  String get qualityCoverageInfo =>
+      'Nombre de connexions dont les compteurs d’envoi et de retransmission sont valides sur le total observé. Si la couverture est partielle, seuls les octets de ces connexions sont comptés.';
 
   @override
   String get qualityIntervalInfo =>

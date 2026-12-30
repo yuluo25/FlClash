@@ -19,6 +19,7 @@ class FakeSpeedApi extends Fake implements CoreApi {
 
 SpeedResult measurement(
   SpeedRequest request, {
+  SpeedBreakdown? breakdown,
   double? latency = 32,
   double? retransmission,
   int? tcpSentBytes,
@@ -40,6 +41,7 @@ SpeedResult measurement(
   final deep = request.mode == SpeedMode.deep;
   final used = bytes ?? request.maxBytes;
   return SpeedResult(
+    breakdown: breakdown,
     elapsedMs: 218,
     attempts: attempts,
     samples: samples ?? (latency == null ? 0 : attempts),
@@ -59,7 +61,11 @@ SpeedResult measurement(
     downloadBps: deep ? 18300000 : null,
     uploadBps: deep ? 8100000 : null,
     retransmission: retransmission,
-    retransmissionReason: retransmission == null ? 'uncalibrated' : null,
+    retransmissionReason: retransmission != null
+        ? null
+        : breakdown?.tcpSamples == 0
+        ? 'noSample'
+        : 'uncalibrated',
     tcpSentBytes: tcpSentBytes,
     tcpRetransmittedBytes: tcpRetransmittedBytes,
     error: error,

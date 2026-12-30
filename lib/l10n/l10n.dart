@@ -9570,7 +9570,7 @@ abstract class AppLocalizations {
   /// No description provided for @speedDeepHint.
   ///
   /// In en, this message translates to:
-  /// **'Measures request time and upload and download speeds.'**
+  /// **'Tests fresh and reused connections, response times during transfers, and upload and download speeds.'**
   String get speedDeepHint;
 
   /// No description provided for @speedEndpoint.
@@ -9714,7 +9714,7 @@ abstract class AppLocalizations {
   /// No description provided for @speedReach.
   ///
   /// In en, this message translates to:
-  /// **'Done'**
+  /// **'Requests'**
   String get speedReach;
 
   /// No description provided for @speedComparison.
@@ -9750,8 +9750,74 @@ abstract class AppLocalizations {
   /// No description provided for @speedSmallRequest.
   ///
   /// In en, this message translates to:
-  /// **'Small requests completed / attempted'**
+  /// **'Small requests on new connections'**
   String get speedSmallRequest;
+
+  /// No description provided for @speedMedian.
+  ///
+  /// In en, this message translates to:
+  /// **'Median time'**
+  String get speedMedian;
+
+  /// No description provided for @speedSlowest.
+  ///
+  /// In en, this message translates to:
+  /// **'Slowest request'**
+  String get speedSlowest;
+
+  /// No description provided for @speedReuse.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection reuse'**
+  String get speedReuse;
+
+  /// No description provided for @speedIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Idle'**
+  String get speedIdle;
+
+  /// No description provided for @speedIdleJitter.
+  ///
+  /// In en, this message translates to:
+  /// **'Idle jitter'**
+  String get speedIdleJitter;
+
+  /// No description provided for @speedDuringUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'During upload'**
+  String get speedDuringUpload;
+
+  /// No description provided for @speedDuringDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'During download'**
+  String get speedDuringDownload;
+
+  /// No description provided for @speedUploads.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploads completed / attempted'**
+  String get speedUploads;
+
+  /// No description provided for @speedDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads completed / attempted'**
+  String get speedDownloads;
+
+  /// No description provided for @speedCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP counter coverage'**
+  String get speedCoverage;
+
+  /// No description provided for @speedPartialCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete counters. Byte totals include only connections with valid counters.'**
+  String get speedPartialCoverage;
 
   /// No description provided for @speedUnknownFamily.
   ///
@@ -9834,7 +9900,7 @@ abstract class AppLocalizations {
   /// No description provided for @speedCountUnit.
   ///
   /// In en, this message translates to:
-  /// **'requests'**
+  /// **'count'**
   String get speedCountUnit;
 
   /// No description provided for @speedNoRecords.
@@ -9918,7 +9984,7 @@ abstract class AppLocalizations {
   /// No description provided for @speedTested.
   ///
   /// In en, this message translates to:
-  /// **'Tested'**
+  /// **'Targets tested'**
   String get speedTested;
 
   /// No description provided for @speedClearRecords.
@@ -10452,8 +10518,14 @@ abstract class AppLocalizations {
   /// No description provided for @qualityTestInfo.
   ///
   /// In en, this message translates to:
-  /// **'The test connects to the speed test site through the selected node. Request time includes connection setup, the TLS handshake and receipt of a small response. The result is the median time of completed requests. Request jitter is P90 − P50 and requires at least 3 completed requests.'**
+  /// **'Quick tests make up to 5 requests and deep tests up to 10. Times include connection setup, the TLS handshake and a small response. The median uses successful requests. P90 − P50 needs at least 3 successes. Requests shows successes over actual attempts.'**
   String get qualityTestInfo;
+
+  /// No description provided for @qualityReuseInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Small requests use an established connection. Idle, upload and download readings show median time and completed requests. Idle jitter is the mean absolute difference between consecutive times. Readings may be missing if reuse is unavailable or a transfer is too brief.'**
+  String get qualityReuseInfo;
 
   /// No description provided for @qualityTransfer.
   ///
@@ -10464,8 +10536,14 @@ abstract class AppLocalizations {
   /// No description provided for @qualityTransferInfo.
   ///
   /// In en, this message translates to:
-  /// **'Each direction shows the median speed from up to three rounds. The test payload excludes handshakes and request headers.'**
+  /// **'Transfers start after a successful small request. Each direction gets up to 3 rounds. Speeds are medians of completed transfers in each direction. Payload includes bytes sent or received before an interruption and excludes headers and handshakes.'**
   String get qualityTransferInfo;
+
+  /// No description provided for @qualityCoverageInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'The count shows connections with valid send and retransmission counters out of all observed connections. Only those connections contribute to byte totals when coverage is incomplete.'**
+  String get qualityCoverageInfo;
 
   /// No description provided for @qualityIntervalInfo.
   ///

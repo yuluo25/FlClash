@@ -35,6 +35,111 @@ class SpeedRequest {
   };
 }
 
+double? _speedTime(Object? value) =>
+    value is num && value.isFinite && value >= 0 ? value.toDouble() : null;
+
+@immutable
+class SpeedPhase {
+  const SpeedPhase({
+    required this.attempts,
+    required this.samples,
+    this.medianMs,
+    this.error,
+  });
+
+  final int attempts;
+  final int samples;
+  final double? medianMs;
+  final String? error;
+
+  static SpeedPhase? _read(Object? value) {
+    if (value is! JsonMap) return null;
+    final attempts = value['attempts'];
+    final samples = value['samples'];
+    if (attempts is! int ||
+        samples is! int ||
+        samples < 0 ||
+        samples > attempts) {
+      return null;
+    }
+    return SpeedPhase(
+      attempts: attempts,
+      samples: samples,
+      medianMs: samples == 0 ? null : _speedTime(value['medianMs']),
+      error: value['error'] as String?,
+    );
+  }
+}
+
+@immutable
+class SpeedBreakdown {
+  const SpeedBreakdown({
+    this.requestError,
+    this.slowestMs,
+    this.idleJitterMs,
+    this.reused,
+    this.duringUpload,
+    this.duringDownload,
+    this.upload,
+    this.download,
+    this.tcpConnections,
+    this.tcpSamples,
+    this.sampledSentBytes,
+    this.sampledRetransmittedBytes,
+  });
+
+  final String? requestError;
+  final double? slowestMs;
+  final double? idleJitterMs;
+  final SpeedPhase? reused;
+  final SpeedPhase? duringUpload;
+  final SpeedPhase? duringDownload;
+  final SpeedPhase? upload;
+  final SpeedPhase? download;
+  final int? tcpConnections;
+  final int? tcpSamples;
+  final int? sampledSentBytes;
+  final int? sampledRetransmittedBytes;
+
+  factory SpeedBreakdown.fromJson(JsonMap json) {
+    final reused = SpeedPhase._read(json['reused']);
+    final connections = json['tcpConnections'];
+    final samples = json['tcpSamples'];
+    final coverage =
+        connections is int &&
+        samples is int &&
+        samples >= 0 &&
+        samples <= connections;
+    final sent = json['sampledSentBytes'];
+    final resent = json['sampledRetransmittedBytes'];
+    final subtotal =
+        coverage &&
+        samples > 0 &&
+        samples < connections &&
+        sent is int &&
+        sent > 0 &&
+        resent is int &&
+        resent >= 0 &&
+        resent <= sent;
+    return SpeedBreakdown(
+      requestError: json['requestError'] as String?,
+      slowestMs: _speedTime(json['slowestMs']),
+      idleJitterMs: (reused?.samples ?? 0) >= 2
+          ? _speedTime(json['idleJitterMs'])
+          : null,
+      reused: reused,
+      duringUpload: SpeedPhase._read(json['duringUpload']),
+      duringDownload: SpeedPhase._read(json['duringDownload']),
+      upload: SpeedPhase._read(json['upload']),
+      download: SpeedPhase._read(json['download']),
+      tcpConnections: coverage ? connections : null,
+      tcpSamples: coverage ? samples : null,
+      sampledSentBytes: subtotal ? sent : null,
+      sampledRetransmittedBytes: subtotal ? resent : null,
+    );
+  }
+}
+
 @immutable
 class SpeedResult {
   const SpeedResult({
@@ -49,6 +154,7 @@ class SpeedResult {
     required this.version,
     required this.network,
     required this.family,
+    this.breakdown,
     this.entryFamily,
     this.latencyMs,
     this.jitterMs,
@@ -77,6 +183,7 @@ class SpeedResult {
   final int version;
   final int network;
   final SpeedFamily family;
+  final SpeedBreakdown? breakdown;
   final SpeedFamily? entryFamily;
   final double? latencyMs;
   final double? jitterMs;
@@ -105,6 +212,10 @@ class SpeedResult {
     version: json['version'] as int,
     network: json['network'] as int,
     family: _enum(SpeedFamily.values, json['family'], SpeedFamily.auto),
+    breakdown: switch (json['breakdown']) {
+      final JsonMap data => SpeedBreakdown.fromJson(data),
+      _ => null,
+    },
     entryFamily: switch (json['entryFamily']) {
       'v4' => SpeedFamily.v4,
       'v6' => SpeedFamily.v6,

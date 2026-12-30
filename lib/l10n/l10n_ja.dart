@@ -5216,7 +5216,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get speedQuickHint => '対象ごとに小さなリクエストを最大 5 回送信します。';
 
   @override
-  String get speedDeepHint => 'リクエスト時間と上り・下りの速度を測定します。';
+  String get speedDeepHint =>
+      '新規接続と再利用した接続の応答時間、転送中の応答時間、アップロードとダウンロードの速度を測定します。';
 
   @override
   String get speedEndpoint => 'テストサイト';
@@ -5290,7 +5291,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get speedRetransmit => '再送';
 
   @override
-  String get speedReach => '完了';
+  String get speedReach => '小リクエスト';
 
   @override
   String get speedComparison => '今回の比較';
@@ -5310,7 +5311,40 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get speedSmallRequest => '小リクエストの完了数 / 試行数';
+  String get speedSmallRequest => '新規接続の小リクエスト';
+
+  @override
+  String get speedMedian => '所要時間の中央値';
+
+  @override
+  String get speedSlowest => '最も遅い小リクエスト';
+
+  @override
+  String get speedReuse => '接続の再利用';
+
+  @override
+  String get speedIdle => '無負荷時';
+
+  @override
+  String get speedIdleJitter => '無負荷時のジッター';
+
+  @override
+  String get speedDuringUpload => 'アップロード中';
+
+  @override
+  String get speedDuringDownload => 'ダウンロード中';
+
+  @override
+  String get speedUploads => 'アップロード完了数 / 試行数';
+
+  @override
+  String get speedDownloads => 'ダウンロード完了数 / 試行数';
+
+  @override
+  String get speedCoverage => 'TCP カウンターの取得状況';
+
+  @override
+  String get speedPartialCoverage => '一部のカウンターが欠けています。有効な接続のバイト数のみ表示します。';
 
   @override
   String get speedUnknownFamily => 'IP バージョン不明';
@@ -5394,7 +5428,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get speedRound => '全体';
 
   @override
-  String get speedTested => '測定済み';
+  String get speedTested => '測定済みの対象';
 
   @override
   String get speedClearRecords => 'テスト記録を消去しますか？';
@@ -5672,14 +5706,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get qualityTestInfo =>
-      '選択したノード経由で速度テストサイトにアクセスします。所要時間には接続の確立、TLS ハンドシェイク、小さな応答の受信を含みます。完了したリクエストの所要時間の中央値を表示します。3 件以上完了すると、ばらつきとして P90 − P50 を表示します。';
+      '簡易テストは最大 5 回、詳細テストは最大 10 回です。接続の確立、TLS ハンドシェイク、小さな応答の受信にかかった時間の中央値を成功分から求めます。P90 − P50 は 3 回以上成功した場合に表示します。小リクエスト欄は成功数 / 実際の試行数です。';
+
+  @override
+  String get qualityReuseInfo =>
+      '確立済みの接続で小リクエストを送信し、無負荷時と各転送中の所要時間の中央値と完了数を表示します。無負荷時のジッターは連続する所要時間の差の絶対値の平均です。接続を再利用できない場合や転送が短い場合は値が得られないことがあります。';
 
   @override
   String get qualityTransfer => 'アップロードとダウンロード';
 
   @override
   String get qualityTransferInfo =>
-      '方向ごとに最大 3 回の測定速度の中央値を取ります。テストのペイロードにハンドシェイクやリクエストヘッダーは含みません。';
+      '小リクエストが成功してから各方向に最大 3 回転送し、完了した転送の速度の中央値を方向別に示します。ペイロードには中断までに送受信した分を含み、ヘッダーとハンドシェイクを除きます。';
+
+  @override
+  String get qualityCoverageInfo =>
+      '計測した全接続のうち送信と再送の両方のカウンターが有効な接続数を示します。一部の値が欠けている場合は有効な接続のバイト数のみを表示します。';
 
   @override
   String get qualityIntervalInfo => '表示時刻は記録が属する区間を示すため、実際の発生時刻より遅くなる場合があります。';

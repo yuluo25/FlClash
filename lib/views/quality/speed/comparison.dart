@@ -6,7 +6,14 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'run.dart';
 
 extension SpeedTcp on SpeedResult {
+  bool get _fullTcpCoverage {
+    final connections = breakdown?.tcpConnections;
+    return connections == null ||
+        (connections > 0 && connections == breakdown?.tcpSamples);
+  }
+
   double? get retransmitPercent {
+    if (!_fullTcpCoverage) return null;
     final fraction = retransmission;
     if (fraction == null ||
         !fraction.isFinite ||
@@ -18,7 +25,28 @@ extension SpeedTcp on SpeedResult {
   }
 
   bool get rawRetransmit =>
-      retransmitPercent == null && (tcpRetransmittedBytes ?? -1) >= 0;
+      _fullTcpCoverage &&
+      retransmitPercent == null &&
+      (tcpRetransmittedBytes ?? -1) >= 0;
+
+  int? get displayedSent =>
+      _fullTcpCoverage ? tcpSentBytes : breakdown?.sampledSentBytes;
+
+  int? get displayedResent => _fullTcpCoverage
+      ? tcpRetransmittedBytes
+      : breakdown?.sampledRetransmittedBytes;
+
+  String? tcpNote(AppLocalizations l) {
+    if (retransmitPercent != null) return null;
+    if (!_fullTcpCoverage && displayedResent != null) {
+      return l.speedPartialCoverage;
+    }
+    return switch (retransmissionReason) {
+      'uncalibrated' => l.speedUncalibrated,
+      'shared' => l.speedShared,
+      _ => rawRetransmit ? null : l.speedMissing,
+    };
+  }
 }
 
 enum SpeedMetric {
@@ -53,8 +81,14 @@ enum SpeedMetric {
   double? value(SpeedResult? sample) {
     if (sample == null) return null;
     final value = switch (this) {
-      upload => sample.uploadBytes > 0 ? sample.uploadBps : null,
-      download => sample.downloadBytes > 0 ? sample.downloadBps : null,
+      upload =>
+        sample.uploadBytes > 0 && sample.breakdown?.upload?.samples != 0
+            ? sample.uploadBps
+            : null,
+      download =>
+        sample.downloadBytes > 0 && sample.breakdown?.download?.samples != 0
+            ? sample.downloadBps
+            : null,
       reach => sample.hasAttempts ? sample.samples / sample.attempts : null,
       latency => sample.hasLatency ? sample.latencyMs : null,
       jitter =>
@@ -68,13 +102,16 @@ enum SpeedMetric {
     return this == upload || this == download ? value / speedMegabyte : value;
   }
 
-  String display(SpeedResult? sample) {
-    final v = value(sample);
+  String display(SpeedResult? sample, {String? tcpUnit}) {
+    final subtotal = this == retransmit && tcpUnit == 'KiB'
+        ? sample?.breakdown?.sampledRetransmittedBytes
+        : null;
+    final v = subtotal == null ? value(sample) : subtotal / 1024;
     if (v == null) return '—';
     if (this == reach) return '${sample!.samples}/${sample.attempts}';
     if (v == 0) return '0';
     if (v < 0.01) return '<0.01';
-    if (this == retransmit && !sample!.rawRetransmit) {
+    if (this == retransmit && sample!.retransmitPercent != null) {
       return v.toStringAsFixed(2);
     }
     return v.toStringAsFixed(
@@ -116,12 +153,13 @@ class SpeedGroup {
   int? used;
   bool hasSuccess = false;
 
-  String tcpUnit(SpeedGroup? extra) {
+  String tcpUnit(SpeedGroup? extra, {bool rawFallback = false}) {
     final raw = _maxRaw != null || extra?._maxRaw != null;
     final percent =
         _maxima.containsKey(SpeedMetric.retransmit) ||
         extra?._maxima.containsKey(SpeedMetric.retransmit) == true;
-    return raw ? (percent ? '% / KiB' : 'KiB') : '%';
+    if (percent) return raw ? '% / KiB' : '%';
+    return raw || rawFallback ? 'KiB' : '%';
   }
 
   double maximum(SpeedMetric metric, SpeedResult? sample) =>

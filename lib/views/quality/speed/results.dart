@@ -94,9 +94,18 @@ class _SpeedResultsState extends State<SpeedResults> {
     ];
     return SpeedCard(
       children: [
-        SpeedHeading(
-          '${speedModeName(l, run.plan.mode)} · ${speedFamilyLabel(l, _family)}',
-          trailing: SpeedNote(totals.join(' · ')),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            Text(
+              '${speedModeName(l, run.plan.mode)} · ${speedFamilyLabel(l, _family)}',
+              style: AppTextStyle.headline.of(context),
+            ),
+            SpeedNote(totals.join(' · ')),
+          ],
         ),
         Row(
           spacing: 8,
@@ -180,7 +189,10 @@ class _SpeedResultsState extends State<SpeedResults> {
           wide: wide,
           bars: _bars,
           quick: _quick,
-          tcpUnit: _group.tcpUnit(_comparison.unresolved),
+          tcpUnit: _group.tcpUnit(
+            _comparison.unresolved,
+            rawFallback: system.isWindows || system.isMacOS,
+          ),
           sort: _sort,
           reverse: _reverse,
         );

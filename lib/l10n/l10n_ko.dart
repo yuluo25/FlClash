@@ -5302,7 +5302,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get speedQuickHint => '대상마다 작은 요청을 최대 5번 보냅니다.';
 
   @override
-  String get speedDeepHint => '요청 시간과 업로드 및 다운로드 속도를 측정합니다.';
+  String get speedDeepHint =>
+      '새 연결과 재사용 연결의 응답 시간, 전송 중 응답 시간, 업로드 및 다운로드 속도를 측정합니다.';
 
   @override
   String get speedEndpoint => '테스트 사이트';
@@ -5377,7 +5378,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get speedRetransmit => '재전송';
 
   @override
-  String get speedReach => '완료';
+  String get speedReach => '작은 요청';
 
   @override
   String get speedComparison => '결과 비교';
@@ -5397,7 +5398,40 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get speedSmallRequest => '작은 요청 완료 / 시도';
+  String get speedSmallRequest => '새 연결의 작은 요청';
+
+  @override
+  String get speedMedian => '소요 시간 중앙값';
+
+  @override
+  String get speedSlowest => '가장 느린 요청';
+
+  @override
+  String get speedReuse => '연결 재사용';
+
+  @override
+  String get speedIdle => '유휴 상태';
+
+  @override
+  String get speedIdleJitter => '유휴 지터';
+
+  @override
+  String get speedDuringUpload => '업로드 중';
+
+  @override
+  String get speedDuringDownload => '다운로드 중';
+
+  @override
+  String get speedUploads => '업로드 완료 / 시도';
+
+  @override
+  String get speedDownloads => '다운로드 완료 / 시도';
+
+  @override
+  String get speedCoverage => 'TCP 카운터 수집 범위';
+
+  @override
+  String get speedPartialCoverage => '일부 카운터가 누락되어 유효한 연결의 바이트 수만 표시합니다.';
 
   @override
   String get speedUnknownFamily => 'IP 버전 미상';
@@ -5481,7 +5515,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get speedRound => '전체 테스트';
 
   @override
-  String get speedTested => '테스트됨';
+  String get speedTested => '테스트한 대상';
 
   @override
   String get speedClearRecords => '테스트 기록을 삭제할까요?';
@@ -5760,14 +5794,22 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get qualityTestInfo =>
-      '선택한 노드를 통해 속도 테스트 사이트에 접속합니다. 요청 시간에는 연결 설정, TLS 핸드셰이크, 작은 응답 수신이 포함됩니다. 완료된 요청의 소요 시간 중앙값을 표시합니다. 요청이 3개 이상 완료되면 P90 − P50을 변동으로 표시합니다.';
+      '빠른 테스트는 최대 5회, 심층 테스트는 최대 10회 요청합니다. 연결 설정, TLS 핸드셰이크 및 작은 응답 수신이 포함된 시간의 중앙값을 성공한 요청에서 구합니다. P90 − P50은 3회 이상 성공해야 표시됩니다. 작은 요청 열에는 성공 횟수와 실제 시도 횟수가 표시됩니다.';
+
+  @override
+  String get qualityReuseInfo =>
+      '기존 연결에서 작은 요청을 보냅니다. 유휴 상태와 업로드 및 다운로드 중의 소요 시간 중앙값과 완료 횟수를 표시합니다. 유휴 지터는 연속한 요청의 시간 차이의 절댓값을 평균한 값입니다. 연결을 재사용할 수 없거나 전송이 너무 짧으면 측정값이 없을 수 있습니다.';
 
   @override
   String get qualityTransfer => '업로드와 다운로드';
 
   @override
   String get qualityTransferInfo =>
-      '방향별로 최대 3회 측정한 속도의 중앙값을 사용합니다. 테스트 페이로드에는 핸드셰이크와 요청 헤더가 포함되지 않습니다.';
+      '작은 요청이 성공한 뒤에 방향별로 최대 3회 전송합니다. 각 방향에서 완료된 전송 속도의 중앙값을 표시합니다. 페이로드에는 중단 전까지 전송한 데이터가 포함되며 헤더와 핸드셰이크는 제외됩니다.';
+
+  @override
+  String get qualityCoverageInfo =>
+      '관찰한 전체 연결 중 송신 및 재전송 카운터가 모두 유효한 연결 수입니다. 일부 값이 누락된 경우 유효한 연결의 바이트 수만 표시합니다.';
 
   @override
   String get qualityIntervalInfo =>

@@ -5511,7 +5511,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get speedDeepHint =>
-      'Mide la duración de las solicitudes y las velocidades de subida y descarga.';
+      'Mide los tiempos de respuesta en conexiones nuevas y reutilizadas, durante las transferencias y las velocidades de subida y descarga.';
 
   @override
   String get speedEndpoint => 'Sitio de prueba';
@@ -5591,7 +5591,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get speedRetransmit => 'Reenvío';
 
   @override
-  String get speedReach => 'Hechas';
+  String get speedReach => 'Peticiones';
 
   @override
   String get speedComparison => 'Comparativa';
@@ -5611,8 +5611,41 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get speedSmallRequest =>
-      'Solicitudes pequeñas completadas / intentadas';
+  String get speedSmallRequest => 'Peticiones breves en conexiones nuevas';
+
+  @override
+  String get speedMedian => 'Tiempo mediano';
+
+  @override
+  String get speedSlowest => 'Petición más lenta';
+
+  @override
+  String get speedReuse => 'Reutilización de la conexión';
+
+  @override
+  String get speedIdle => 'En reposo';
+
+  @override
+  String get speedIdleJitter => 'Variación en reposo';
+
+  @override
+  String get speedDuringUpload => 'Durante la subida';
+
+  @override
+  String get speedDuringDownload => 'Durante la descarga';
+
+  @override
+  String get speedUploads => 'Subidas completadas / intentadas';
+
+  @override
+  String get speedDownloads => 'Descargas completadas / intentadas';
+
+  @override
+  String get speedCoverage => 'Cobertura de contadores TCP';
+
+  @override
+  String get speedPartialCoverage =>
+      'Faltan contadores. Solo se muestran los bytes de las conexiones con datos válidos.';
 
   @override
   String get speedUnknownFamily => 'Versión IP desconocida';
@@ -5654,7 +5687,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get speedLatency => 'Tiempo';
 
   @override
-  String get speedCountUnit => 'solicitudes';
+  String get speedCountUnit => 'veces';
 
   @override
   String get speedNoRecords => 'Todavía no hay resultados';
@@ -5696,7 +5729,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get speedRound => 'Toda la ronda';
 
   @override
-  String get speedTested => 'Probados';
+  String get speedTested => 'Destinos probados';
 
   @override
   String get speedClearRecords => '¿Borrar los resultados de las pruebas?';
@@ -5985,14 +6018,22 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get qualityTestInfo =>
-      'Se accede al sitio de prueba de velocidad a través del nodo seleccionado. El tiempo de solicitud incluye la conexión, la negociación TLS y la recepción de una respuesta pequeña. Se muestra la mediana de los tiempos de las solicitudes completadas. La variación, P90 − P50, se muestra a partir de 3 solicitudes completadas.';
+      'La prueba rápida realiza hasta 5 peticiones y la profunda hasta 10. El tiempo incluye la conexión, la negociación TLS y la recepción de una respuesta pequeña. Se muestra la mediana de los éxitos. P90 − P50 requiere al menos 3 éxitos. La columna de peticiones muestra los éxitos sobre los intentos reales.';
+
+  @override
+  String get qualityReuseInfo =>
+      'Se envían peticiones breves por una conexión abierta. En reposo, durante la subida y durante la descarga se muestran el tiempo mediano y las peticiones completadas. La variación en reposo es la media de las diferencias absolutas entre tiempos consecutivos. Puede faltar la medición si no se puede reutilizar la conexión o si la transferencia es muy breve.';
 
   @override
   String get qualityTransfer => 'Subida y descarga';
 
   @override
   String get qualityTransferInfo =>
-      'Se calcula la mediana de las velocidades de hasta tres rondas por separado para cada sentido. La carga útil de la prueba excluye la negociación y las cabeceras de la solicitud.';
+      'Las transferencias empiezan tras una petición correcta. Se intentan hasta 3 rondas en cada sentido y se muestra la mediana de las velocidades de las transferencias completadas en cada uno. Los datos incluyen los bytes transferidos antes de una interrupción y excluyen las cabeceras y la negociación.';
+
+  @override
+  String get qualityCoverageInfo =>
+      'Se indica cuántas conexiones del total observado tienen contadores de envío y retransmisión válidos. Si la cobertura es parcial, solo se suman los bytes de esas conexiones.';
 
   @override
   String get qualityIntervalInfo =>

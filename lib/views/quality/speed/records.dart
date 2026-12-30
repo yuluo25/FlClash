@@ -152,14 +152,9 @@ class _RunCardState extends State<_RunCard> {
         if (speedStatus(l, _reading) case final status?)
           SpeedNote(status, warning: true),
         if (sample != null &&
-            sample.samples > 0 &&
-            sample.retransmitPercent == null &&
-            !sample.rawRetransmit)
-          SpeedNote(
-            sample.retransmissionReason == 'shared'
-                ? l.speedShared
-                : l.speedMissing,
-          ),
+            !sample.rawRetransmit &&
+            (sample.samples > 0 || sample.displayedResent != null))
+          if (sample.tcpNote(l) case final note?) SpeedNote(note),
         SpeedNote(
           [
             Uri.parse(plan.endpoint).authority,
@@ -223,7 +218,7 @@ class _Measurements extends StatelessWidget {
       if (hasRate)
         (l.qualityRatio, qualityRatio(result?.retransmission))
       else
-        (l.qualityBytes, qualityBytes(result?.tcpRetransmittedBytes)),
+        (l.qualityBytes, qualityBytes(result?.displayedResent)),
     ];
     final columns = deep ? 3 : 2;
     final style = AppTextStyle.title2

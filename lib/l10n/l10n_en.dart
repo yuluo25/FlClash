@@ -5456,7 +5456,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speedDeepHint =>
-      'Measures request time and upload and download speeds.';
+      'Tests fresh and reused connections, response times during transfers, and upload and download speeds.';
 
   @override
   String get speedEndpoint => 'Speed test site';
@@ -5534,7 +5534,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speedRetransmit => 'Resent';
 
   @override
-  String get speedReach => 'Done';
+  String get speedReach => 'Requests';
 
   @override
   String get speedComparison => 'This test';
@@ -5554,7 +5554,41 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get speedSmallRequest => 'Small requests completed / attempted';
+  String get speedSmallRequest => 'Small requests on new connections';
+
+  @override
+  String get speedMedian => 'Median time';
+
+  @override
+  String get speedSlowest => 'Slowest request';
+
+  @override
+  String get speedReuse => 'Connection reuse';
+
+  @override
+  String get speedIdle => 'Idle';
+
+  @override
+  String get speedIdleJitter => 'Idle jitter';
+
+  @override
+  String get speedDuringUpload => 'During upload';
+
+  @override
+  String get speedDuringDownload => 'During download';
+
+  @override
+  String get speedUploads => 'Uploads completed / attempted';
+
+  @override
+  String get speedDownloads => 'Downloads completed / attempted';
+
+  @override
+  String get speedCoverage => 'TCP counter coverage';
+
+  @override
+  String get speedPartialCoverage =>
+      'Incomplete counters. Byte totals include only connections with valid counters.';
 
   @override
   String get speedUnknownFamily => 'Unknown IP version';
@@ -5597,7 +5631,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speedLatency => 'Time';
 
   @override
-  String get speedCountUnit => 'requests';
+  String get speedCountUnit => 'count';
 
   @override
   String get speedNoRecords => 'No test results yet';
@@ -5639,7 +5673,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speedRound => 'Entire run';
 
   @override
-  String get speedTested => 'Tested';
+  String get speedTested => 'Targets tested';
 
   @override
   String get speedClearRecords => 'Clear test results?';
@@ -5925,14 +5959,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qualityTestInfo =>
-      'The test connects to the speed test site through the selected node. Request time includes connection setup, the TLS handshake and receipt of a small response. The result is the median time of completed requests. Request jitter is P90 − P50 and requires at least 3 completed requests.';
+      'Quick tests make up to 5 requests and deep tests up to 10. Times include connection setup, the TLS handshake and a small response. The median uses successful requests. P90 − P50 needs at least 3 successes. Requests shows successes over actual attempts.';
+
+  @override
+  String get qualityReuseInfo =>
+      'Small requests use an established connection. Idle, upload and download readings show median time and completed requests. Idle jitter is the mean absolute difference between consecutive times. Readings may be missing if reuse is unavailable or a transfer is too brief.';
 
   @override
   String get qualityTransfer => 'Upload and download';
 
   @override
   String get qualityTransferInfo =>
-      'Each direction shows the median speed from up to three rounds. The test payload excludes handshakes and request headers.';
+      'Transfers start after a successful small request. Each direction gets up to 3 rounds. Speeds are medians of completed transfers in each direction. Payload includes bytes sent or received before an interruption and excludes headers and handshakes.';
+
+  @override
+  String get qualityCoverageInfo =>
+      'The count shows connections with valid send and retransmission counters out of all observed connections. Only those connections contribute to byte totals when coverage is incomplete.';
 
   @override
   String get qualityIntervalInfo =>

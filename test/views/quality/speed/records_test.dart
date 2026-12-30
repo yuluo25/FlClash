@@ -34,7 +34,11 @@ void main() {
     registerFallbackValue(Future<void>.value());
   });
 
-  Future<void> pump(WidgetTester tester, {double width = 360}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    double width = 360,
+    SpeedBreakdown? breakdown,
+  }) async {
     final core = coreMocks();
     requests = [];
     when(() => core.api.readySession).thenReturn(1);
@@ -56,7 +60,8 @@ void main() {
       return measurement(
         request,
         family: SpeedFamily.v4,
-        retransmission: 0.000001,
+        breakdown: breakdown,
+        retransmission: breakdown == null ? 0.000001 : null,
         short: request.mode == SpeedMode.deep,
         downloadMs: 1600,
       );
@@ -114,6 +119,35 @@ void main() {
     await tester.pumpAndSettle();
     return container.read(speedSessionProvider)!.run;
   }
+
+  testWidgets('partial TCP counters agree in the node record and the details', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      breakdown: const SpeedBreakdown(
+        tcpConnections: 5,
+        tcpSamples: 3,
+        sampledSentBytes: 8192,
+        sampledRetransmittedBytes: 1536,
+      ),
+    );
+    await record(tester, SpeedPlan(nodes: ['A'], mode: SpeedMode.quick));
+    final l = currentAppLocalizations;
+    expect(find.text('1.5 KiB'), findsOneWidget);
+    expect(find.text(l.speedPartialCoverage), findsOneWidget);
+    expect(find.text(l.speedMissing), findsNothing);
+    await tap(tester, find.text(l.speedDetails));
+    final detail = find.byType(SpeedDetails);
+    for (final text in ['3/5', '1.5 KiB', l.speedPartialCoverage]) {
+      expect(
+        find.descendant(of: detail, matching: find.text(text)),
+        findsOneWidget,
+      );
+    }
+    expect(find.text(l.qualityRatio), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final mode in SpeedMode.values) {
     testWidgets('the node opens a preselected ${mode.name} test for consent', (

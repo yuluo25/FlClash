@@ -120,6 +120,14 @@ class SpeedReading {
     if (failure != null) return failure;
     if (sample == null) return 'noData';
     if (sample.error != null) return sample.error;
+    final detail = sample.breakdown;
+    if (detail?.requestError case final error?) return error;
+    if (detail?.upload?.error case final error?) return error;
+    if (detail?.download?.error case final error?) return error;
+    if (detail?.upload?.samples != detail?.upload?.attempts ||
+        detail?.download?.samples != detail?.download?.attempts) {
+      return 'incomplete';
+    }
     if (!sample.hasLatency || sample.samples != sample.attempts) {
       return 'incomplete';
     }
@@ -270,15 +278,18 @@ class SpeedRun {
           failure: result.error ?? 'route',
         );
       }
-      if (result.error == null &&
-          plan.mode == SpeedMode.deep &&
+      final reading = SpeedReading(target, result: result);
+      if (plan.mode == SpeedMode.deep &&
+          reading.successful &&
           (result.uploadBytes <= 0 ||
               result.downloadBytes <= 0 ||
               result.downloadBps == null ||
-              result.uploadBps == null)) {
+              result.uploadBps == null ||
+              result.breakdown?.upload?.samples == 0 ||
+              result.breakdown?.download?.samples == 0)) {
         return SpeedReading(target, result: result, failure: 'incomplete');
       }
-      return SpeedReading(target, result: result);
+      return reading;
     } on CoreMethodException catch (error) {
       if (error.isCoreUnavailable) cancel(SpeedStop.disconnected);
       if (error.code == 'networkChanged') cancel(SpeedStop.networkChanged);

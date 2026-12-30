@@ -5163,7 +5163,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get speedQuickHint => '每个目标最多发 5 次小请求。';
 
   @override
-  String get speedDeepHint => '测试请求耗时、上传和下载速度。';
+  String get speedDeepHint => '测试新连接、连接复用、上传与下载期间的响应和速率。';
 
   @override
   String get speedEndpoint => '测速站点';
@@ -5235,7 +5235,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get speedRetransmit => '重传';
 
   @override
-  String get speedReach => '完成';
+  String get speedReach => '小请求';
 
   @override
   String get speedComparison => '本次对比';
@@ -5255,7 +5255,40 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get speedSmallRequest => '小请求完成 / 尝试';
+  String get speedSmallRequest => '新连接小请求';
+
+  @override
+  String get speedMedian => '耗时中位数';
+
+  @override
+  String get speedSlowest => '最慢小请求';
+
+  @override
+  String get speedReuse => '连接复用';
+
+  @override
+  String get speedIdle => '空载';
+
+  @override
+  String get speedIdleJitter => '空载抖动';
+
+  @override
+  String get speedDuringUpload => '上传中';
+
+  @override
+  String get speedDuringDownload => '下载中';
+
+  @override
+  String get speedUploads => '上传完成 / 尝试';
+
+  @override
+  String get speedDownloads => '下载完成 / 尝试';
+
+  @override
+  String get speedCoverage => 'TCP 计数覆盖';
+
+  @override
+  String get speedPartialCoverage => '计数不完整，仅显示有效连接的字节数。';
 
   @override
   String get speedUnknownFamily => 'IP 版本未知';
@@ -5339,7 +5372,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get speedRound => '整轮';
 
   @override
-  String get speedTested => '已测';
+  String get speedTested => '已测目标';
 
   @override
   String get speedClearRecords => '清空测试记录？';
@@ -5615,13 +5648,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get qualityTestInfo =>
-      '经所选节点访问测速站。请求耗时包含建连、TLS 握手和接收小响应，取已完成请求的中位数。至少完成 3 次才显示波动，取 P90 − P50。';
+      '快速筛选最多 5 次，深度测试最多 10 次。耗时包含建连、TLS 握手和接收小响应。按成功样本取中位数，至少 3 次才显示 P90 − P50。小请求列显示成功次数和实际尝试次数。';
+
+  @override
+  String get qualityReuseInfo =>
+      '在已建立的连接上测小请求。空载、上传中、下载中分别显示耗时中位数及完成次数。空载抖动取相邻请求的耗时差绝对值的平均值。连接不能复用或传输太短时可能没有读数。';
 
   @override
   String get qualityTransfer => '上传与下载';
 
   @override
-  String get qualityTransferInfo => '按方向分别取最多三轮速率的中位数。测试载荷不含握手和请求头。';
+  String get qualityTransferInfo =>
+      '有成功的小请求才传输。上传、下载分别尝试最多 3 轮，按方向取完整样本的速率中位数。载荷包括中途停止时已收发的部分，不含请求头和握手。';
+
+  @override
+  String get qualityCoverageInfo => '显示有有效发送和重传计数的连接数及采集总数。计数不完整时仅列出有效连接的字节数。';
 
   @override
   String get qualityIntervalInfo => '时间对应记录归入的时段，可能晚于实际发生时间。';

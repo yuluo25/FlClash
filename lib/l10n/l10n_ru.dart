@@ -5460,7 +5460,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get speedDeepHint =>
-      'Измеряет время запроса и скорость отправки и загрузки.';
+      'Измеряет время ответа при новом и повторном подключении и во время передачи данных, а также скорость отдачи и загрузки.';
 
   @override
   String get speedEndpoint => 'Сервер теста';
@@ -5538,7 +5538,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get speedRetransmit => 'Повторы';
 
   @override
-  String get speedReach => 'Готово';
+  String get speedReach => 'Запросы';
 
   @override
   String get speedComparison => 'Сравнение';
@@ -5558,7 +5558,41 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get speedSmallRequest => 'Малые запросы, выполнено / попыток';
+  String get speedSmallRequest => 'Малые запросы по новым соединениям';
+
+  @override
+  String get speedMedian => 'Медианное время';
+
+  @override
+  String get speedSlowest => 'Самый медленный запрос';
+
+  @override
+  String get speedReuse => 'Повторное использование соединения';
+
+  @override
+  String get speedIdle => 'Без нагрузки';
+
+  @override
+  String get speedIdleJitter => 'Джиттер без нагрузки';
+
+  @override
+  String get speedDuringUpload => 'При отдаче';
+
+  @override
+  String get speedDuringDownload => 'При загрузке';
+
+  @override
+  String get speedUploads => 'Отдача, успехи / попытки';
+
+  @override
+  String get speedDownloads => 'Загрузка, успехи / попытки';
+
+  @override
+  String get speedCoverage => 'Охват счётчиков TCP';
+
+  @override
+  String get speedPartialCoverage =>
+      'Данные неполные. Учтены только байты соединений с корректными показаниями.';
 
   @override
   String get speedUnknownFamily => 'Версия IP неизвестна';
@@ -5600,7 +5634,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get speedLatency => 'Время';
 
   @override
-  String get speedCountUnit => 'запр.';
+  String get speedCountUnit => 'раз';
 
   @override
   String get speedNoRecords => 'Результатов пока нет';
@@ -5642,7 +5676,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get speedRound => 'Весь тест';
 
   @override
-  String get speedTested => 'Проверено';
+  String get speedTested => 'Проверено целей';
 
   @override
   String get speedClearRecords => 'Очистить результаты тестов?';
@@ -5930,14 +5964,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get qualityTestInfo =>
-      'Запросы к сайту проверки скорости идут через выбранный узел. Время запроса включает установку соединения, рукопожатие TLS и получение небольшого ответа. Показана медиана времени завершённых запросов. Разброс P90 − P50 отображается после завершения как минимум 3 запросов.';
+      'Быстрый тест выполняет до 5 запросов, углублённый — до 10. Время включает подключение, согласование TLS и получение небольшого ответа. Медиана вычисляется по успешным запросам. Для P90 − P50 нужно хотя бы 3 таких запроса. Столбец запросов показывает число успехов и фактическое число попыток.';
+
+  @override
+  String get qualityReuseInfo =>
+      'Малые запросы используют открытое соединение. Для режима без нагрузки, отдачи и загрузки указаны медианное время и число завершённых запросов. Джиттер без нагрузки — среднее абсолютное значение разницы между соседними замерами. Если соединение нельзя использовать повторно или передача слишком коротка, данных может не быть.';
 
   @override
   String get qualityTransfer => 'Отдача и загрузка';
 
   @override
   String get qualityTransferInfo =>
-      'Для каждого направления показана медиана скоростей по итогам не более трёх раундов. В полезную нагрузку теста не входят рукопожатие и заголовки запросов.';
+      'После успешного малого запроса выполняется до 3 попыток передачи в каждом направлении. Для каждого направления показана медиана скоростей завершённых передач. В объём данных входят байты, переданные до прерывания, но не заголовки или согласование соединения.';
+
+  @override
+  String get qualityCoverageInfo =>
+      'Число соединений с корректными счётчиками отправки и повторной передачи из общего числа наблюдаемых соединений. При неполном охвате учитываются только байты таких соединений.';
 
   @override
   String get qualityIntervalInfo =>

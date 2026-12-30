@@ -232,7 +232,7 @@ class _ReadingCell extends StatelessWidget {
     final track = context.colorScheme.surfaceContainerHighest;
     final color = _tint(context);
     if (metric == SpeedMetric.reach && v != null) {
-      final slots = result!.attempts.clamp(1, 5);
+      final slots = result!.attempts.clamp(1, 10);
       return Row(
         spacing: 2,
         children: [
@@ -260,8 +260,10 @@ class _ReadingCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = metric.title(context.appLocalizations);
-    final value = metric.display(result);
-    final tcp = result?.rawRetransmit == true ? 'KiB' : '%';
+    final value = metric.display(result, tcpUnit: style.tcpUnit);
+    final tcp = style.tcpUnit == 'KiB' || result?.rawRetransmit == true
+        ? 'KiB'
+        : '%';
     final unit = metric.unit(context.appLocalizations, tcp: tcp);
     final inlineUnit =
         metric == SpeedMetric.retransmit &&

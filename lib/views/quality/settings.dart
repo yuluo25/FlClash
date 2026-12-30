@@ -127,8 +127,10 @@ class QualityGlossary extends StatelessWidget {
       (l.qualityResent, l.qualityResentInfo),
       (l.qualityFailed, l.qualityFailedInfo),
       (l.qualityClose, l.qualityCloseInfo),
-      (l.qualityActive, l.qualityTestInfo),
+      (l.speedSmallRequest, l.qualityTestInfo),
+      (l.speedReuse, l.qualityReuseInfo),
       (l.qualityTransfer, l.qualityTransferInfo),
+      (l.speedCoverage, l.qualityCoverageInfo),
       (l.qualityInterval, l.qualityIntervalInfo),
       (l.qualityGap, l.qualityGapInfo),
     ];
